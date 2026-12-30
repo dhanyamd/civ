@@ -299,6 +299,8 @@ export function LifecycleSummary({
         routes are assumed by material. A5 is site wastage at the RICS default rates — 1% for a
         factory-cut steel frame, 10% for plasterboard cut around openings — and excludes site
         plant and temporary works, which scale with construction value rather than with materials.
+        &ldquo;Empty return&rdquo; adds the {EMPTY_RETURN_UPLIFT * 100}% for a lorry driving back
+        with nothing in it, which ISO 14083 counts and which does not apply to rail or shipping.
         Structure normally outlasts the study period, so B4 falls on the envelope and the linings
         rather than the frame.
       </p>
