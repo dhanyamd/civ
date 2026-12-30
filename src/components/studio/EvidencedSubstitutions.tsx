@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { BadgeCheck, CircleDashed } from 'lucide-react';
 import { substitutionsFromPool, type Scenario } from '@/lib/quantities';
 import { carbonDelta, moneyDelta, type CurrencyCode } from '@/lib/format';
+import { eolRoute, replacementCount, serviceLifeYears } from '@/data/lifecycle';
+import type { Substitution } from '@/types/studio';
 import type { MaterialQuantity } from '@/types/studio';
 
 interface Props {
@@ -11,6 +13,39 @@ interface Props {
   buildingCarbonKg: number;
   currency: CurrencyCode;
   scenario: Scenario;
+}
+
+/**
+ * Why an option's whole-life figure disagrees with its factory-gate one.
+ *
+ * This is the question the numbers provoke and cannot answer by themselves:
+ * CLT can show a three-tonne saving at A1–A3 and still be worse over sixty
+ * years, because the carbon stored in the timber is handed back when it is
+ * landfilled. Printing both figures without saying why invites the reader to
+ * assume one of them is wrong.
+ */
+function disagreementNote(option: Substitution, scenario: Scenario, years: number): string | null {
+  const betterAtGate = option.carbonDeltaKg < 0;
+  const worseOverLife = option.wholeLifeDeltaKg > 0;
+  const worseAtGate = option.carbonDeltaKg > 0;
+  const betterOverLife = option.wholeLifeDeltaKg < 0;
+  if (!(betterAtGate && worseOverLife) && !(worseAtGate && betterOverLife)) return null;
+
+  const spec = option.material;
+  const stores = (spec.biogenicPerKg ?? 0) < 0;
+  const route = eolRoute(spec, scenario.routes);
+  const replacements = replacementCount(spec, years);
+
+  if (betterAtGate && worseOverLife) {
+    if (stores && route !== 'reused') {
+      return `Lower to make, higher over its life: the carbon stored in it returns to atmosphere when it goes to ${route === 'incinerated' ? 'incineration' : 'landfill'}. Set this family to Reused and it changes.`;
+    }
+    if (replacements > 0) {
+      return `Lower to make, higher over its life: it lasts about ${serviceLifeYears(spec)} years, so it is replaced ${replacements === 1 ? 'once' : `${replacements} times`} in ${years}.`;
+    }
+    return 'Lower to make, higher over its life, once delivery and disposal are counted.';
+  }
+  return 'Higher to make, lower over its life: it lasts longer or disposes of more cleanly than what is there now.';
 }
 
 /**
@@ -50,7 +85,7 @@ export function EvidencedSubstitutions({
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-sm font-bold text-stone-900">From the carbon dataset</h3>
+        <h3 className="text-sm font-bold text-stone-900">Alternatives from the dataset</h3>
         <span className="text-xs text-stone-500">
           {shown.length} option{shown.length === 1 ? '' : 's'}
         </span>
@@ -60,8 +95,9 @@ export function EvidencedSubstitutions({
         {shown.map((option) => (
           <div
             key={option.id}
-            className="flex items-start justify-between gap-3 rounded-xl border border-stone-200 bg-white p-3"
+            className="flex flex-col gap-2 rounded-xl border border-stone-200 bg-white p-3"
           >
+            <div className="flex items-start justify-between gap-3">
             <div className="flex flex-col gap-1">
               <span className="text-sm font-semibold text-stone-900">{option.material.short}</span>
               <span className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
@@ -100,6 +136,15 @@ export function EvidencedSubstitutions({
                 {moneyDelta(option.costDeltaUsd, currency)}
               </span>
             </div>
+            </div>
+            {(() => {
+              const note = disagreementNote(option, scenario, scenario.studyPeriodYears);
+              return note ? (
+                <p className="rounded-md bg-amber-50 px-2 py-1.5 text-[11px] leading-relaxed text-amber-900">
+                  {note}
+                </p>
+              ) : null;
+            })()}
           </div>
         ))}
       </div>
@@ -117,10 +162,10 @@ export function EvidencedSubstitutions({
       )}
 
       <p className="text-xs leading-relaxed text-stone-500">
-        Whole-life carbon — A1–A3, delivery, site waste, replacement and end of life — under the
-        scenario set in the panel above, compared at the same volume this element already occupies.
-        The A1–A3 figure is shown beneath each one: where the two disagree, the difference is the
-        supply chain and the disposal route, not the material.
+        The large figure is the change in <strong>whole-life</strong> carbon: making the material,
+        delivering it, wasting some on site, replacing it when it wears out, and disposing of it.
+        The small figure is <strong>A1–A3</strong> — making it only. Negative means a saving against
+        what is in the element now, at the same volume. Where the two disagree, the row says why.
       </p>
     </section>
   );
