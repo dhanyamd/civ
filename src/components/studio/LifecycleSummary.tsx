@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Recycle } from 'lucide-react';
 import { lifecycleTotals, transportTotals, type CostedItem } from '@/lib/quantities';
-import { TRANSPORT_MODES, DEFAULT_MODE, type TransportMode } from '@/data/transport';
+import { TRANSPORT_MODES, DEFAULT_MODE, EMPTY_RETURN_UPLIFT, emptyReturnApplies, type TransportMode } from '@/data/transport';
 import { REFERENCE_STUDY_PERIOD_YEARS } from '@/data/lifecycle';
 import { carbon } from '@/lib/format';
 
@@ -36,6 +36,7 @@ export function LifecycleSummary({
   const [mode, setMode] = useState<TransportMode>(DEFAULT_MODE);
   const [override, setOverride] = useState('');
   const [years, setYears] = useState(REFERENCE_STUDY_PERIOD_YEARS);
+  const [emptyReturn, setEmptyReturn] = useState(false);
 
   const distanceOverride = override.trim() === '' ? null : Number(override);
   const validDistance =
@@ -43,12 +44,12 @@ export function LifecycleSummary({
   const distance = validDistance ? distanceOverride : null;
 
   const a4 = useMemo(
-    () => transportTotals(elements, productCarbonKg, mode, distance),
-    [elements, productCarbonKg, mode, distance],
+    () => transportTotals(elements, productCarbonKg, mode, distance, emptyReturn),
+    [elements, productCarbonKg, mode, distance, emptyReturn],
   );
   const bc = useMemo(
-    () => lifecycleTotals(elements, mode, distance, years),
-    [elements, mode, distance, years],
+    () => lifecycleTotals(elements, mode, distance, years, emptyReturn),
+    [elements, mode, distance, years, emptyReturn],
   );
 
   if (!elements.length) return null;
@@ -152,6 +153,26 @@ export function LifecycleSummary({
             className="w-16 rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs font-semibold text-stone-800 focus:border-emerald-700 focus:outline-none focus:ring-1 focus:ring-emerald-700"
           />
           yr study period
+        </label>
+
+        <label
+          className={`flex items-center gap-1.5 text-xs ${
+            emptyReturnApplies(mode) ? 'text-stone-600' : 'text-stone-400'
+          }`}
+          title={
+            emptyReturnApplies(mode)
+              ? `Adds ${EMPTY_RETURN_UPLIFT * 100}% for the return leg run empty, as ISO 14083 accounts for it`
+              : 'Rail, coastal and barge movements are backhauled efficiently, so no uplift is applied'
+          }
+        >
+          <input
+            type="checkbox"
+            checked={emptyReturn}
+            disabled={!emptyReturnApplies(mode)}
+            onChange={(e) => setEmptyReturn(e.target.checked)}
+            className="h-3.5 w-3.5 rounded border-stone-300 text-emerald-700 focus:ring-emerald-700"
+          />
+          empty return
         </label>
       </div>
 

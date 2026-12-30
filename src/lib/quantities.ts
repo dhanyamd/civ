@@ -189,6 +189,7 @@ export function lifecycleTotals(
   mode: TransportMode,
   distanceOverride: number | null,
   studyPeriodYears: number,
+  emptyReturn = false,
 ): LifecycleTotals {
   let replacementKg = 0;
   let demolitionKg = 0;
@@ -206,7 +207,7 @@ export function lifecycleTotals(
 
       // One end-of-life cycle for the material that is in the building now.
       demolitionKg += m.massKg * DEMOLITION_PER_KG;
-      disposalTransportKg += transportCarbonKg(m.massKg, DISPOSAL_DISTANCE_KM, mode);
+      disposalTransportKg += transportCarbonKg(m.massKg, DISPOSAL_DISTANCE_KM, mode, emptyReturn);
       disposalKg += m.massKg * perKgDisposal;
       biogenicReleaseKg += m.massKg * biogenicReleasePerKg(spec);
 
@@ -218,9 +219,9 @@ export function lifecycleTotals(
       // disposal of the component it displaces.
       const perCycle =
         m.massKg * spec.carbonPerKg +
-        transportCarbonKg(m.massKg, deliveryKm, mode) +
+        transportCarbonKg(m.massKg, deliveryKm, mode, emptyReturn) +
         m.massKg * DEMOLITION_PER_KG +
-        transportCarbonKg(m.massKg, DISPOSAL_DISTANCE_KM, mode) +
+        transportCarbonKg(m.massKg, DISPOSAL_DISTANCE_KM, mode, emptyReturn) +
         m.massKg * perKgDisposal +
         m.massKg * biogenicReleasePerKg(spec);
 
@@ -260,6 +261,7 @@ export function transportTotals(
   productCarbonKg: number,
   mode: TransportMode,
   distanceOverride: number | null,
+  emptyReturn = false,
 ): TransportTotals {
   const byFamily = new Map<MaterialFamily, { carbonKg: number; massKg: number; distanceKm: number }>();
 
@@ -267,7 +269,7 @@ export function transportTotals(
     for (const m of element.materials) {
       const family = m.material.family;
       const distanceKm = distanceFor(family, distanceOverride);
-      const carbonKg = transportCarbonKg(m.massKg, distanceKm, mode);
+      const carbonKg = transportCarbonKg(m.massKg, distanceKm, mode, emptyReturn);
       const seen = byFamily.get(family) ?? { carbonKg: 0, massKg: 0, distanceKm };
       seen.carbonKg += carbonKg;
       seen.massKg += m.massKg;

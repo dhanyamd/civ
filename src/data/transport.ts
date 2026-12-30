@@ -94,14 +94,31 @@ export const DEFAULT_DISTANCE_KM: Record<MaterialFamily, number> = {
   metal: 600,
 };
 
+/**
+ * Empty return running, as ISO 14083 accounts for it.
+ *
+ * A tipper that delivers aggregate drives back empty, and those kilometres burn
+ * fuel for no payload. Surveys put the uplift at 20–40% for road freight, so
+ * 30% is the midpoint. Rail, coastal and barge movements are scheduled and
+ * backhauled far more efficiently, so the uplift is applied to road only rather
+ * than pretending one figure fits every mode.
+ */
+export const EMPTY_RETURN_UPLIFT = 0.3;
+
+export function emptyReturnApplies(mode: TransportMode): boolean {
+  return mode === 'road-heavy' || mode === 'road-medium';
+}
+
 /** kgCO2e for moving this mass this far by this mode. */
 export function transportCarbonKg(
   massKg: number,
   distanceKm: number,
   mode: TransportMode,
+  emptyReturn = false,
 ): number {
   if (!(massKg > 0) || !(distanceKm > 0)) return 0;
-  return (massKg / 1000) * distanceKm * TRANSPORT_MODES[mode].factorKgPerTonneKm;
+  const uplift = emptyReturn && emptyReturnApplies(mode) ? 1 + EMPTY_RETURN_UPLIFT : 1;
+  return (massKg / 1000) * distanceKm * TRANSPORT_MODES[mode].factorKgPerTonneKm * uplift;
 }
 
 /** The distance to use for a material, honouring a project-wide override. */

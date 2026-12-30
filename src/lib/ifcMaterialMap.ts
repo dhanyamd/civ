@@ -165,6 +165,14 @@ const RULES: Rule[] = [
   { test: /\b(clt|cross[\s-]*laminated)\b/i, materialId: 'clt' },
   { test: /\bglulam|glued\s*laminated\b/i, materialId: 'glulam' },
   { test: /plywood|sheathing|osb|lvl|veneer/i, materialId: 'lvl' },
+  // Reclaimed stock before the generic timber rules: it carries a fraction of
+  // the carbon and, more importantly, a reuse end-of-life route that defers the
+  // biogenic release instead of handing it straight back.
+  { test: /\b(reclaimed|salvaged|re-?used|second[\s-]*hand)\b.*\b(timber|wood|lumber)\b|\b(timber|wood|lumber)\b.*\b(reclaimed|salvaged|re-?used)\b/i, materialId: 'timber-reclaimed' },
+  // Mass timber products sit with CLT, not with sawn softwood.
+  { test: /mass\s*timber|dowel\s*laminated|nail\s*laminated|\bdlt\b|\bnlt\b/i, materialId: 'clt' },
+  // Species names, which Revit exports use freely.
+  { test: /\b(pine|spruce|fir|cedar|larch|deodar|teak|sal|meranti|mahogany|walnut|maple|ash)\b/i, materialId: 'softwood-sawn' },
   { test: /\b(wood|timber|lumber|softwood|hardwood|oak|holz)\b|wall plate/i, materialId: 'softwood-sawn' },
   { test: /\bbamboo\b/i, materialId: 'bamboo-laminated' },
 
