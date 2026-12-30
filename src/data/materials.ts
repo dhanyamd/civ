@@ -2,6 +2,7 @@ import type { ElementRole, EpdRecord, MaterialSpec } from '@/types/studio';
 import epdData from './epds.json';
 import { ICMD_MAPPED, ICMD_SOURCE } from './icmd';
 import { INDIA_COST_RECORDS } from './indiaCosts';
+import { ICMD_EXTRA_MATERIALS } from './materialsIcmd';
 import { CURRENCIES } from '@/lib/format';
 
 /**
@@ -935,6 +936,9 @@ for (const spec of MATERIALS) {
   if (extra) spec.hazards = [...(spec.hazards ?? []), ...extra];
 }
 
+// Widen what an arbitrary IFC file can match, from the Indian database.
+MATERIALS.push(...ICMD_EXTRA_MATERIALS);
+
 /**
  * Overlay the imported EPDs onto the catalogue.
  *
@@ -1012,6 +1016,18 @@ const BASELINE = new Map<string, Baseline>(
 );
 
 const ICMD_BY_MATERIAL = new Map(ICMD_MAPPED.map((r) => [r.materialId, r]));
+
+// The materials imported from ICMD already carry its figures, so in the India
+// region they are the published database value rather than an estimate.
+for (const spec of ICMD_EXTRA_MATERIALS) {
+  ICMD_BY_MATERIAL.set(spec.id, {
+    materialId: spec.id,
+    icmdName: spec.name,
+    carbonPerKg: spec.carbonPerKg,
+    biogenicPerKg: spec.biogenicPerKg,
+    totalPerKg: spec.carbonPerKg + (spec.biogenicPerKg ?? 0),
+  });
+}
 const INDIA_COST_BY_MATERIAL = new Map(INDIA_COST_RECORDS.map((r) => [r.materialId, r]));
 
 /**

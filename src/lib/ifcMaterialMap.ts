@@ -74,6 +74,8 @@ const RULES: Rule[] = [
   { test: /\b(steel|metal\s*-\s*steel|brass)\b/i, materialId: 'steel-section-virgin' },
 
   // Other metals
+  { test: /aluminium\s*composite|alumini?um\s*composite|\bacp\b|alucobond/i, materialId: 'aluminium-composite-cladding' },
+  { test: /alumini?um.*(profiled|cladding|roof)|profiled\s*alumini?um/i, materialId: 'aluminium-cladding-profiled' },
   { test: /alumini?um/i, materialId: 'aluminium-primary' },
   { test: /\b(zinc|zink)\b/i, materialId: 'zinc-standing-seam' },
 
@@ -83,6 +85,12 @@ const RULES: Rule[] = [
   { test: /aerated|\baac\b|autoclav|thermalite|ytong/i, materialId: 'block-aac' },
   { test: /concrete\s*block|block.*concrete/i, materialId: 'block-dense-concrete' },
   { test: /\b(grout|mortar|screed)\b/i, materialId: 'screed-sand-cement' },
+  { test: /glass\s*reinforced\s*concrete|\bgrc\b|\bgfrc\b/i, materialId: 'grc-panel' },
+  { test: /precast\s*(concrete)?\s*(panel|plank|slab|unit)|hollow\s*core/i, materialId: 'precast-concrete-panel' },
+  { test: /fly[\s-]*ash.*concrete|concrete.*fly[\s-]*ash|pozzolana\s*concrete/i, materialId: 'concrete-flyash30' },
+  { test: /shotcrete|gunite|sprayed\s*concrete/i, materialId: 'shotcrete' },
+  { test: /ferrocement/i, materialId: 'ferrocement-panel' },
+  { test: /microconcrete\s*(roof)?\s*tile|micro\s*concrete\s*tile/i, materialId: 'microconcrete-roof-tile' },
   { test: /cast[\s-]*in[\s-]*(situ|place)|in[\s-]*situ.*concrete|concrete|\bbeton\b/i, materialId: 'concrete-c3240-cem1' },
   // Earth construction, ahead of the brick rule: an adobe or mud brick is
   // unfired earth and nothing like a kiln-fired clay brick, whose carbon is an
@@ -106,6 +114,41 @@ const RULES: Rule[] = [
   // times higher, would badly overstate a plastered wall. Last of the
   // cement-bearing rules so the more specific ones above win.
   { test: /portland\s*cement|\bcement\b/i, materialId: 'screed-sand-cement' },
+
+  /* ---- finishes and flooring, the richest part of a real fit-out model ---- */
+  { test: /\bvitrified\b|vitrified.*tile/i, materialId: 'ceramic-tile-vitrified' },
+  { test: /glazed\s*(ceramic|floor)?\s*tile|ceramic\s*tile|porcelain\s*tile/i, materialId: 'ceramic-tile-glazed' },
+  { test: /terrazzo/i, materialId: 'terrazzo-tile' },
+  { test: /\b(vinyl|pvc)\s*(floor|sheet|tile)|\bvinyl\b|\blvt\b/i, materialId: 'vinyl-flooring' },
+  { test: /linoleum|\bmarmoleum\b/i, materialId: 'linoleum-tile' },
+  { test: /rubber\s*(floor|tile|sheet)/i, materialId: 'rubber-flooring' },
+  { test: /carpet\s*tile/i, materialId: 'carpet-tile-nylon' },
+  { test: /\bcarpet\b|broadloom/i, materialId: 'carpet-nylon' },
+  { test: /cork\s*(floor|tile)/i, materialId: 'cork-flooring-tile' },
+  { test: /\bjute\b|coir\s*matting/i, materialId: 'jute-flooring' },
+  { test: /parquet|laminate\s*floor|engineered\s*(wood\s*)?floor/i, materialId: 'wood-laminate-flooring' },
+  { test: /wood\s*block\s*floor|timber\s*floor(ing)?\b/i, materialId: 'wood-block-flooring' },
+  { test: /gypsum\s*(board|panel|wall\s*board)|\bgwb\b/i, materialId: 'gypsum-panel' },
+  { test: /gypsum\s*plaster|plaster\s*of\s*paris|\bpop\b/i, materialId: 'gypsum-plaster' },
+  { test: /phosphogypsum/i, materialId: 'phosphogypsum-panel' },
+  { test: /polymeric\s*render|acrylic\s*render|textured\s*render/i, materialId: 'polymeric-render' },
+
+  /* ---- envelope and structure ---- */
+  { test: /asphalt\s*shingle|roof\s*shingle|bitumen\s*shingle/i, materialId: 'asphalt-shingle' },
+  { test: /fa[\s-]*l[\s-]*g\s*block|fly\s*ash.*lime.*gypsum/i, materialId: 'falg-block' },
+  { test: /honeycomb\s*brick|perforated\s*clay\s*block/i, materialId: 'honeycomb-brick' },
+  { test: /lightweight\s*(concrete)?\s*block/i, materialId: 'block-lightweight-concrete' },
+  { test: /medium\s*density\s*(concrete)?\s*block/i, materialId: 'block-medium-concrete' },
+  { test: /pfa\s*stabili[sz]ed|pfa\s*soil\s*block/i, materialId: 'pfa-soil-block' },
+  { test: /(portland\s*)?slag\s*cement\s*stabili[sz]ed|psc\s*soil\s*block/i, materialId: 'psc-soil-block' },
+  { test: /mud\s*plaster|earth\s*plaster|clay\s*plaster/i, materialId: 'mud-plaster' },
+  { test: /lime\s*mortar/i, materialId: 'lime-mortar' },
+  { test: /cement\s*(based\s*)?plaster|cement\s*render/i, materialId: 'cement-plaster' },
+  { test: /\bcopper\b|kupfer/i, materialId: 'copper-sheet' },
+  { test: /polyurethane|\bpir\b|\bpur\b/i, materialId: 'pu-insulation-pentane' },
+  { test: /glass\s*wool|glasswool/i, materialId: 'glass-wool' },
+  { test: /plywood|\bply\b|\bosb\b|oriented\s*strand/i, materialId: 'plywood' },
+  { test: /particle\s*board|chipboard|\bmdf\b|medium\s*density\s*fib(re|er)board/i, materialId: 'particle-board' },
 
   // Envelope
   { test: /epdm|single\s*ply|roof(\s*ing)?\s*membrane|roofing.*(membrane|barrier)|dachdeckung|membrane\s*[-–]\s*(water|rain)proof|abdichtung/i, materialId: 'epdm-membrane' },
