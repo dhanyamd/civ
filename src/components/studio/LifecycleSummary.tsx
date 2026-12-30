@@ -31,6 +31,8 @@ interface Props {
   sourceNote?: string;
   /** material names in the file that no mapping rule covers */
   unmatchedNames?: string[];
+  /** names that say nothing about construction — placeholders and colours */
+  unspecifiedNames?: string[];
 }
 
 /**
@@ -49,6 +51,7 @@ export function LifecycleSummary({
   onScenarioChange,
   sourceNote,
   unmatchedNames,
+  unspecifiedNames,
 }: Props) {
   const [override, setOverride] = useState('');
   const { mode, studyPeriodYears: years, emptyReturn, familyDistances = {}, routes = {} } = scenario;
@@ -278,6 +281,27 @@ export function LifecycleSummary({
 
       {sourceNote && (
         <p className="text-[11px] leading-relaxed text-stone-600">{sourceNote}</p>
+      )}
+
+      {/* The modeller can act on a list of names; they cannot act on a count. */}
+      {unspecifiedNames && unspecifiedNames.length > 0 && (
+        <details className="rounded-lg border border-amber-200 bg-amber-50 p-2.5">
+          <summary className="cursor-pointer text-[11px] font-semibold text-amber-900">
+            {unspecifiedNames.length} names say nothing about what the element is made of — show
+            them
+          </summary>
+          <ul className="mt-2 flex flex-col gap-1">
+            {unspecifiedNames.map((n) => (
+              <li key={n} className="font-mono text-[10px] leading-snug text-amber-900">
+                {n}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[10px] leading-relaxed text-amber-800">
+            These are placeholders and colours left in the authoring model. No carbon tool can
+            assess them — the fix is to assign real materials in Revit and export again.
+          </p>
+        </details>
       )}
 
       {/* Naming the unmatched materials is the whole point of reporting them:

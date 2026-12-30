@@ -334,6 +334,7 @@ export default function App() {
                   : ''
               }`}
               unmatchedNames={ifcRollup.unmatchedNames}
+              unspecifiedNames={ifcRollup.unspecifiedNames}
             />
           )}
 

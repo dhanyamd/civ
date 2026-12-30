@@ -50,6 +50,8 @@ export interface IfcRollup {
   elementsUnspecified: number;
   /** material names the dataset has no rule for */
   unmatchedNames: string[];
+  /** names that say nothing about construction — placeholders and colours */
+  unspecifiedNames: string[];
 }
 
 export function rollupIfc(loaded: LoadedIfc): IfcRollup {
@@ -66,6 +68,7 @@ export function rollupIfc(loaded: LoadedIfc): IfcRollup {
 
   const items: IfcRollupItem[] = [];
   const unmatched = new Set<string>();
+  const unspecified = new Set<string>();
   let productCarbonKg = 0;
   let biogenicKg = 0;
   let costUsd = 0;
@@ -79,6 +82,7 @@ export function rollupIfc(loaded: LoadedIfc): IfcRollup {
     const matches = element.materials.map((n) => matchIfcMaterial(n));
     for (const m of matches) {
       if (!m.matched) unmatched.add(m.ifcName);
+      else if (m.unspecified) unspecified.add(m.ifcName);
     }
 
     if (!volume || volume <= 0) {
@@ -128,5 +132,6 @@ export function rollupIfc(loaded: LoadedIfc): IfcRollup {
     elementsSplit,
     elementsUnspecified,
     unmatchedNames: [...unmatched].sort(),
+    unspecifiedNames: [...unspecified].sort(),
   };
 }

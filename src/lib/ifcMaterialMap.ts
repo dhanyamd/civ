@@ -17,12 +17,18 @@ interface Rule {
   materialId: string | null;
   /** null materialId means "real, but carries no embodied carbon here" */
   reason?: string;
+  /**
+   * The name tells us nothing about what the element is made of — a Revit
+   * placeholder or a colour. Distinct from a real non-material like a paint
+   * film: this is missing information, and it is the modeller's to supply.
+   */
+  unspecified?: boolean;
 }
 
 const RULES: Rule[] = [
   // Non-materials that appear in IFC layer sets
   { test: /air\s*(space|layer|gap|cavity)|luftschicht/i, materialId: null, reason: 'Air layer — no material, no carbon' },
-  { test: /^\s*(default|unnamed|<unnamed>|empty|empty fill|solid|solid fill|by category)\s*$/i, materialId: null, reason: 'Placeholder, not a real material' },
+  { test: /^\s*(default|unnamed|<unnamed>|empty|empty fill|solid|solid fill|by category)\s*$/i, materialId: null, reason: 'Placeholder, not a real material', unspecified: true },
   // Revit writes these when nobody assigned a material. "Default New Material(10)"
   // is not an obscure product this dataset is missing — it is an element whose
   // material was never specified, and no rule can honestly resolve it.
@@ -30,6 +36,7 @@ const RULES: Rule[] = [
     test: /^\s*default\s+(new\s+material|wall|floor|roof|material)\b|^\s*default\s+new\s+material\s*\(\d+\)\s*$/i,
     materialId: null,
     reason: 'Revit default — the model never specified a material for this element',
+    unspecified: true,
   },
   // Colour names are the same failure: the modeller described the appearance,
   // not the construction. Kept narrow so a real product name never matches.
@@ -42,6 +49,7 @@ const RULES: Rule[] = [
     test: /^\s*(?:(?:very|little|bit|light|lite|dark|deep|bright|pale|medium|soft|dull)\s+)*(?:pink|red|blue|green|yellow|purple|orange|white|black|grey|gray|beige|cream|brown|violet|maroon)(?:\s+(?:tiles?|paint|colou?r|finish))?\s*$/i,
     materialId: null,
     reason: 'A colour, not a material — the model describes how it looks, not what it is',
+    unspecified: true,
   },
 
   { test: /bull'?s?\s*trench|\bbtk\b/i, materialId: 'brick-bulls-trench-kiln' },
@@ -257,21 +265,29 @@ export interface MaterialMatch {
   /** why there is no spec, when there is none */
   reason: string | null;
   matched: boolean;
+  /** the model never said what this is — a placeholder or a colour */
+  unspecified: boolean;
 }
 
 export function matchIfcMaterial(ifcName: string): MaterialMatch {
   const name = (ifcName ?? '').trim();
   if (!name) {
-    return { ifcName, spec: null, reason: 'Blank material name in the file', matched: false };
+    return { ifcName, spec: null, reason: 'Blank material name in the file', matched: false, unspecified: true };
   }
 
   for (const rule of RULES) {
     if (!rule.test.test(name)) continue;
     if (rule.materialId === null) {
-      return { ifcName: name, spec: null, reason: rule.reason ?? 'Carries no embodied carbon', matched: true };
+      return {
+        ifcName: name,
+        spec: null,
+        reason: rule.reason ?? 'Carries no embodied carbon',
+        matched: true,
+        unspecified: rule.unspecified === true,
+      };
     }
     const spec = maybeMaterial(rule.materialId);
-    if (spec) return { ifcName: name, spec, reason: null, matched: true };
+    if (spec) return { ifcName: name, spec, reason: null, matched: true, unspecified: false };
   }
 
   return {
@@ -279,6 +295,7 @@ export function matchIfcMaterial(ifcName: string): MaterialMatch {
     spec: null,
     reason: 'No match in the carbon dataset — add a rule or an EPD for this material',
     matched: false,
+    unspecified: false,
   };
 }
 
