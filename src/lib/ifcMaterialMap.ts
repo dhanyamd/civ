@@ -44,7 +44,10 @@ const RULES: Rule[] = [
     reason: 'A colour, not a material — the model describes how it looks, not what it is',
   },
   { test: /projektnullpunkt|schnittmaterial|^\s*(post|drop beam)\s*$/i, materialId: null, reason: 'Modelling aid, not a building material' },
-  { test: /\b(grass|soil|topsoil|meadow|gravel|sand|water|foliage|bark|umgebung|erde|kies)\b/i, materialId: null, reason: 'Ground or site material — not costed here' },
+  { test: /\b(grass|soil|topsoil|meadow|gravel|water|foliage|bark|umgebung|erde|kies)\b/i, materialId: null, reason: 'Ground or site material — not costed here' },
+  // Exact match only: "Sand-cement screed" is a floor finish, not fill, and the
+  // bare word would otherwise strip the carbon from every screed in the model.
+  { test: /^\s*sand\s*$/i, materialId: null, reason: 'Ground or site material — not costed here' },
   { test: /vapou?r barrier|dpm|separator|pe[\s-]*separator|markierung/i, materialId: null, reason: 'Thin barrier or marking layer — not costed here' },
   // Exact match only: "Rammed Earth" is a wall and must not land here.
   { test: /^\s*earth\s*$/i, materialId: null, reason: 'Ground or site material — not costed here' },
@@ -75,17 +78,34 @@ const RULES: Rule[] = [
   { test: /\b(zinc|zink)\b/i, materialId: 'zinc-standing-seam' },
 
   // Concrete and masonry
+  // Aerated first: "Aerated Concrete Block" contains "concrete block", and the
+  // generic rule would call an AAC block a dense one at a third of its carbon.
+  { test: /aerated|\baac\b|autoclav|thermalite|ytong/i, materialId: 'block-aac' },
   { test: /concrete\s*block|block.*concrete/i, materialId: 'block-dense-concrete' },
-  { test: /aerated|aac|autoclav/i, materialId: 'block-aac' },
   { test: /\b(grout|mortar|screed)\b/i, materialId: 'screed-sand-cement' },
   { test: /cast[\s-]*in[\s-]*(situ|place)|in[\s-]*situ.*concrete|concrete|\bbeton\b/i, materialId: 'concrete-c3240-cem1' },
+  // Earth construction, ahead of the brick rule: an adobe or mud brick is
+  // unfired earth and nothing like a kiln-fired clay brick, whose carbon is an
+  // order of magnitude higher. Matching it as "brick" would be a bad error.
+  { test: /rammed\s*earth|pis[eé]\s*de\s*terre|stampflehm/i, materialId: 'rammed-earth' },
+  {
+    test: /compressed\s*(stabili[sz]ed\s*)?earth|\bceb\b|\badobe\b|mud\s*brick|\bcob\b|\blehm\b/i,
+    materialId: 'ceb',
+  },
+  { test: /hemp\s*(crete|lime)|hempcrete|\bhemp\b/i, materialId: 'hempcrete' },
   { test: /\b(brick|ziegel|mauerwerk)\b|masonry.*brick|face brick|brick paving/i, materialId: 'brick-common' },
   // Travertine / marble / bluestone before the generic stone rule
   { test: /\b(travertine|marble|bluestone|hearth\s*stone)\b/i, materialId: 'limestone' },
   { test: /\b(stone|granite|limestone|naturstein|granit|kalkstein)\b/i, materialId: 'limestone' },
   { test: /\b(slate|schiefer)\b/i, materialId: 'slate-natural' },
   { test: /\bbitumen\b|bitumenbahn/i, materialId: 'epdm-membrane' },
-  { test: /fib(re|er)\s*cement|faserzement|equitone|cementitious\s*backer|backer\s*board/i, materialId: 'fibre-cement' },
+  { test: /fib(re|er)\s*cement|faserzement|equitone|cementitious\s*backer|backer\s*board|cement\s*board/i, materialId: 'fibre-cement' },
+  // Bare "cement" declared as an element's material is in practice a render,
+  // mortar or screed rather than the binder on its own. Mapped to the sand-
+  // cement mix for that reason: using the binder's own factor, around eight
+  // times higher, would badly overstate a plastered wall. Last of the
+  // cement-bearing rules so the more specific ones above win.
+  { test: /portland\s*cement|\bcement\b/i, materialId: 'screed-sand-cement' },
 
   // Envelope
   { test: /epdm|single\s*ply|roof(\s*ing)?\s*membrane|roofing.*(membrane|barrier)|dachdeckung|membrane\s*[-–]\s*(water|rain)proof|abdichtung/i, materialId: 'epdm-membrane' },
