@@ -1,6 +1,6 @@
 import { material } from '@/data/materials';
 import { SWAP_GROUPS, type SwapGroup } from '@/data/swapRules';
-import { distanceFor, transportCarbonKg, type TransportMode } from '@/data/transport';
+import { distanceFor, transportCarbonKg, type DistanceOverrides, type TransportMode } from '@/data/transport';
 import {
   DEMOLITION_PER_KG,
   DISPOSAL_DISTANCE_KM,
@@ -9,6 +9,7 @@ import {
   eolRoute,
   replacementCount,
   wastageRate,
+  type RouteOverrides,
 } from '@/data/lifecycle';
 import type {
   BimElement,
@@ -193,6 +194,8 @@ export function lifecycleTotals(
   distanceOverride: number | null,
   studyPeriodYears: number,
   emptyReturn = false,
+  familyDistances?: DistanceOverrides,
+  routes?: RouteOverrides,
 ): LifecycleTotals {
   let constructionWasteKg = 0;
   let replacementKg = 0;
@@ -205,15 +208,15 @@ export function lifecycleTotals(
   for (const element of elements) {
     for (const m of element.materials) {
       const spec = m.material;
-      const route = eolRoute(spec);
+      const route = eolRoute(spec, routes);
       const perKgDisposal = EOL_FACTOR[route];
-      const deliveryKm = distanceFor(spec.family, distanceOverride);
+      const deliveryKm = distanceFor(spec.family, distanceOverride, familyDistances);
 
       // One end-of-life cycle for the material that is in the building now.
       demolitionKg += m.massKg * DEMOLITION_PER_KG;
       disposalTransportKg += transportCarbonKg(m.massKg, DISPOSAL_DISTANCE_KM, mode, emptyReturn);
       disposalKg += m.massKg * perKgDisposal;
-      biogenicReleaseKg += m.massKg * biogenicReleasePerKg(spec);
+      biogenicReleaseKg += m.massKg * biogenicReleasePerKg(spec, routes);
 
       // A5: the surplus is produced and delivered like the rest, then thrown
       // away without ever being installed, so it never incurs demolition.
@@ -239,7 +242,7 @@ export function lifecycleTotals(
         m.massKg * DEMOLITION_PER_KG +
         transportCarbonKg(m.massKg, DISPOSAL_DISTANCE_KM, mode, emptyReturn) +
         m.massKg * perKgDisposal +
-        m.massKg * biogenicReleasePerKg(spec);
+        m.massKg * biogenicReleasePerKg(spec, routes);
 
       replacementKg += replacements * perCycle;
     }
@@ -279,13 +282,14 @@ export function transportTotals(
   mode: TransportMode,
   distanceOverride: number | null,
   emptyReturn = false,
+  familyDistances?: DistanceOverrides,
 ): TransportTotals {
   const byFamily = new Map<MaterialFamily, { carbonKg: number; massKg: number; distanceKm: number }>();
 
   for (const element of elements) {
     for (const m of element.materials) {
       const family = m.material.family;
-      const distanceKm = distanceFor(family, distanceOverride);
+      const distanceKm = distanceFor(family, distanceOverride, familyDistances);
       const carbonKg = transportCarbonKg(m.massKg, distanceKm, mode, emptyReturn);
       const seen = byFamily.get(family) ?? { carbonKg: 0, massKg: 0, distanceKm };
       seen.carbonKg += carbonKg;

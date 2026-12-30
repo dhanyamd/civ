@@ -150,8 +150,18 @@ const EOL_OVERRIDE: Record<string, EolRoute> = {
   'green-roof-substrate': 'inert-fill',
 };
 
-export function eolRoute(spec: MaterialSpec): EolRoute {
-  return EOL_OVERRIDE[spec.id] ?? EOL_BY_FAMILY[spec.family];
+/** A route the user has chosen for a whole family, overriding the defaults. */
+export type RouteOverrides = Partial<Record<MaterialFamily, EolRoute>>;
+
+/**
+ * The disposal route for a material.
+ *
+ * A project committed to deconstruction can say so, and that choice outranks
+ * both the per-product default and the family one — it is a decision about
+ * this building, not a property of the material.
+ */
+export function eolRoute(spec: MaterialSpec, overrides?: RouteOverrides): EolRoute {
+  return overrides?.[spec.family] ?? EOL_OVERRIDE[spec.id] ?? EOL_BY_FAMILY[spec.family];
 }
 
 /** C1 deconstruction and demolition, kgCO2e per kg of material removed. */
@@ -167,10 +177,10 @@ export const DISPOSAL_DISTANCE_KM = 30;
  * hands that carbon back, so the release is its magnitude. Reuse defers it to
  * the next building rather than cancelling it.
  */
-export function biogenicReleasePerKg(spec: MaterialSpec): number {
+export function biogenicReleasePerKg(spec: MaterialSpec, overrides?: RouteOverrides): number {
   const stored = spec.biogenicPerKg ?? 0;
   if (stored >= 0) return 0;
-  return eolRoute(spec) === 'reused' ? 0 : -stored;
+  return eolRoute(spec, overrides) === 'reused' ? 0 : -stored;
 }
 
 /* ---------------------------------------------------------------------------

@@ -121,8 +121,23 @@ export function transportCarbonKg(
   return (massKg / 1000) * distanceKm * TRANSPORT_MODES[mode].factorKgPerTonneKm * uplift;
 }
 
-/** The distance to use for a material, honouring a project-wide override. */
-export function distanceFor(family: MaterialFamily, override: number | null): number {
+/** Per-family haul distances the user has set for this project. */
+export type DistanceOverrides = Partial<Record<MaterialFamily, number>>;
+
+/**
+ * The distance to use for a material.
+ *
+ * A figure set for the family wins, then a single project-wide figure, then
+ * the published default — most specific first, so entering one number for
+ * everything still works while a real supply chain can be described properly.
+ */
+export function distanceFor(
+  family: MaterialFamily,
+  override: number | null,
+  byFamily?: DistanceOverrides,
+): number {
+  const own = byFamily?.[family];
+  if (own != null && own >= 0) return own;
   return override != null && override >= 0 ? override : DEFAULT_DISTANCE_KM[family];
 }
 

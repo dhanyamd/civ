@@ -1,8 +1,23 @@
 import { useMemo, useState } from 'react';
 import { Recycle } from 'lucide-react';
 import { lifecycleTotals, transportTotals, type CostedItem } from '@/lib/quantities';
-import { TRANSPORT_MODES, DEFAULT_MODE, EMPTY_RETURN_UPLIFT, emptyReturnApplies, type TransportMode } from '@/data/transport';
-import { REFERENCE_STUDY_PERIOD_YEARS } from '@/data/lifecycle';
+import {
+  TRANSPORT_MODES,
+  DEFAULT_MODE,
+  DEFAULT_DISTANCE_KM,
+  EMPTY_RETURN_UPLIFT,
+  emptyReturnApplies,
+  type DistanceOverrides,
+  type TransportMode,
+} from '@/data/transport';
+import { FAMILY_LABEL, type MaterialFamily } from '@/types/studio';
+import {
+  EOL_ROUTE_LABEL,
+  REFERENCE_STUDY_PERIOD_YEARS,
+  eolRoute,
+  type EolRoute,
+  type RouteOverrides,
+} from '@/data/lifecycle';
 import { carbon } from '@/lib/format';
 
 
@@ -37,6 +52,17 @@ export function LifecycleSummary({
   const [override, setOverride] = useState('');
   const [years, setYears] = useState(REFERENCE_STUDY_PERIOD_YEARS);
   const [emptyReturn, setEmptyReturn] = useState(false);
+  const [familyDistances, setFamilyDistances] = useState<DistanceOverrides>({});
+  const [routes, setRoutes] = useState<RouteOverrides>({});
+
+  // Only the families this model actually contains, so the editor stays the
+  // size of the building rather than the size of the dataset.
+  const present = useMemo(() => {
+    const seen = new Map<MaterialFamily, EolRoute>();
+    for (const el of elements)
+      for (const m of el.materials) if (!seen.has(m.material.family)) seen.set(m.material.family, eolRoute(m.material));
+    return [...seen.entries()].sort((a, b) => FAMILY_LABEL[a[0]].localeCompare(FAMILY_LABEL[b[0]]));
+  }, [elements]);
 
   const distanceOverride = override.trim() === '' ? null : Number(override);
   const validDistance =
@@ -44,12 +70,12 @@ export function LifecycleSummary({
   const distance = validDistance ? distanceOverride : null;
 
   const a4 = useMemo(
-    () => transportTotals(elements, productCarbonKg, mode, distance, emptyReturn),
-    [elements, productCarbonKg, mode, distance, emptyReturn],
+    () => transportTotals(elements, productCarbonKg, mode, distance, emptyReturn, familyDistances),
+    [elements, productCarbonKg, mode, distance, emptyReturn, familyDistances],
   );
   const bc = useMemo(
-    () => lifecycleTotals(elements, mode, distance, years, emptyReturn),
-    [elements, mode, distance, years, emptyReturn],
+    () => lifecycleTotals(elements, mode, distance, years, emptyReturn, familyDistances, routes),
+    [elements, mode, distance, years, emptyReturn, familyDistances, routes],
   );
 
   if (!elements.length) return null;
@@ -177,6 +203,69 @@ export function LifecycleSummary({
           empty return
         </label>
       </div>
+
+      {present.length > 0 && (
+        <details className="rounded-lg border border-stone-200 bg-stone-50 p-2.5">
+          <summary className="cursor-pointer text-[11px] font-semibold text-stone-700">
+            Supply chain by material — {present.length} families in this model
+          </summary>
+          <table className="mt-2 w-full text-[11px]">
+            <thead>
+              <tr className="text-left text-stone-500">
+                <th className="font-semibold">Family</th>
+                <th className="font-semibold">Haul km</th>
+                <th className="font-semibold">End of life</th>
+              </tr>
+            </thead>
+            <tbody>
+              {present.map(([family, defaultRoute]) => (
+                <tr key={family} className="border-t border-stone-200">
+                  <td className="py-1 text-stone-800">{FAMILY_LABEL[family]}</td>
+                  <td className="py-1">
+                    <input
+                      type="number"
+                      min={0}
+                      value={familyDistances[family] ?? ''}
+                      placeholder={String(distanceOverride ?? DEFAULT_DISTANCE_KM[family])}
+                      aria-label={`Haul distance for ${FAMILY_LABEL[family]}`}
+                      onChange={(e) => {
+                        const v = e.target.value.trim();
+                        setFamilyDistances((d) => {
+                          const next = { ...d };
+                          if (v === '') delete next[family];
+                          else next[family] = Number(v);
+                          return next;
+                        });
+                      }}
+                      className="w-16 rounded border border-stone-300 bg-white px-1.5 py-0.5 text-[11px] text-stone-800 focus:border-emerald-700 focus:outline-none"
+                    />
+                  </td>
+                  <td className="py-1">
+                    <select
+                      value={routes[family] ?? defaultRoute}
+                      aria-label={`End-of-life route for ${FAMILY_LABEL[family]}`}
+                      onChange={(e) =>
+                        setRoutes((r) => ({ ...r, [family]: e.target.value as EolRoute }))
+                      }
+                      className="rounded border border-stone-300 bg-white px-1 py-0.5 text-[11px] text-stone-800 focus:border-emerald-700 focus:outline-none"
+                    >
+                      {(Object.keys(EOL_ROUTE_LABEL) as EolRoute[]).map((r) => (
+                        <option key={r} value={r}>
+                          {EOL_ROUTE_LABEL[r]}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-2 text-[10px] leading-relaxed text-stone-500">
+            Blank uses the default shown. Setting a family to Reused keeps its stored biogenic
+            carbon out of the end-of-life figure — that is the deconstruction decision, stated.
+          </p>
+        </details>
+      )}
 
       {sourceNote && (
         <p className="text-[11px] leading-relaxed text-stone-600">{sourceNote}</p>
