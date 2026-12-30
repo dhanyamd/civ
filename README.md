@@ -138,6 +138,45 @@ site while steel and glass come from fewer, more distant plants. They are
 scenario defaults, not measurements; one figure typed into the panel overrides
 every family.
 
+### Replacement and end of life (B4, C1–C4)
+
+The softest numbers here, and labelled as such on screen. A1–A3 is a measured
+property of a material; how long a component is kept and what is done with it
+afterwards are not properties of the material at all. EN 15978 calls these
+scenarios, and every input is adjustable.
+
+```
+                      A1–A3    A4     B4      C
+clinic, 60 yr         81.1%   1.7%   11.2%   6.0%
+office, 60 yr         64.3%   0.8%   32.9%   2.0%
+warehouse, 60 yr      79.3%   1.6%   14.7%   4.4%
+```
+
+Those B-stage shares sit in the 15–30% band RICS reports for a 60-year study
+period. **Structure is specified to outlast the building, so B4 never touches
+the frame** — it falls on sealed glazing units (35 yr), membranes (30 yr),
+profiled cladding (40 yr), linings and renders. The office is highest because
+it is mostly envelope; the warehouse was 0.4% until profiled steel cladding
+stopped inheriting the 60-year life of the structural steel behind it.
+
+A replacement is costed as a full cycle, not just new material: production,
+delivery, and the removal and disposal of what it displaces.
+
+Every one of the 51 materials resolves a service life and a disposal route
+through a family default, with overrides only where a product genuinely
+differs. Nothing falls through.
+
+#### Timber is a loan, not a gift
+
+A CLT panel is credited −1.64 kgCO2e/kg of stored biogenic carbon at A1–A3.
+That carbon does not stay stored: landfilled or burnt, it returns to
+atmosphere, and EN 15804 accounts for it leaving the system at C. Reporting the
+credit without the release would make timber look permanently negative.
+
+So the release is stated explicitly, and **only reuse defers it** — of 21
+bio-based materials, 20 hand the carbon back and reclaimed timber passes it to
+the next building instead.
+
 ### The 20 materials without an EPD
 
 Reclaimed steel and timber, basalt rebar, LC3, geopolymer and CO2-cured

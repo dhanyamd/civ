@@ -1,6 +1,14 @@
 import { material } from '@/data/materials';
 import { SWAP_GROUPS, type SwapGroup } from '@/data/swapRules';
 import { distanceFor, transportCarbonKg, type TransportMode } from '@/data/transport';
+import {
+  DEMOLITION_PER_KG,
+  DISPOSAL_DISTANCE_KM,
+  EOL_FACTOR,
+  biogenicReleasePerKg,
+  eolRoute,
+  replacementCount,
+} from '@/data/lifecycle';
 import type {
   BimElement,
   BuildingModel,
@@ -142,6 +150,85 @@ export function substitutionsFor(
 
 /** Kept as a named alias because the components import it by this name. */
 export type SubstitutionWithSizing = Substitution;
+
+export interface LifecycleTotals {
+  /** B4 replacement: new material produced and delivered over the study period */
+  replacementKg: number;
+  /** C1 deconstruction and demolition */
+  demolitionKg: number;
+  /** C2 transport to disposal */
+  disposalTransportKg: number;
+  /** C3 + C4 waste processing and disposal */
+  disposalKg: number;
+  /** biogenic carbon handed back to atmosphere at end of life */
+  biogenicReleaseKg: number;
+  /** C1–C4 plus the biogenic release */
+  endOfLifeKg: number;
+  /** how many element-materials are replaced at least once */
+  replacedItems: number;
+}
+
+/**
+ * Modules B4 and C1–C4 across the building.
+ *
+ * A replacement is not just new material: the old component has to come out
+ * and be disposed of, and the new one has to be delivered. Counting only the
+ * product stage would understate B4 by the whole of its logistics.
+ */
+export function lifecycleTotals(
+  elements: ElementQuantity[],
+  mode: TransportMode,
+  distanceOverride: number | null,
+  studyPeriodYears: number,
+): LifecycleTotals {
+  let replacementKg = 0;
+  let demolitionKg = 0;
+  let disposalTransportKg = 0;
+  let disposalKg = 0;
+  let biogenicReleaseKg = 0;
+  let replacedItems = 0;
+
+  for (const element of elements) {
+    for (const m of element.materials) {
+      const spec = m.material;
+      const route = eolRoute(spec);
+      const perKgDisposal = EOL_FACTOR[route];
+      const deliveryKm = distanceFor(spec.family, distanceOverride);
+
+      // One end-of-life cycle for the material that is in the building now.
+      demolitionKg += m.massKg * DEMOLITION_PER_KG;
+      disposalTransportKg += transportCarbonKg(m.massKg, DISPOSAL_DISTANCE_KM, mode);
+      disposalKg += m.massKg * perKgDisposal;
+      biogenicReleaseKg += m.massKg * biogenicReleasePerKg(spec);
+
+      const replacements = replacementCount(spec, studyPeriodYears);
+      if (replacements === 0) continue;
+      replacedItems += 1;
+
+      // Each replacement repeats production, delivery, and the removal and
+      // disposal of the component it displaces.
+      const perCycle =
+        m.massKg * spec.carbonPerKg +
+        transportCarbonKg(m.massKg, deliveryKm, mode) +
+        m.massKg * DEMOLITION_PER_KG +
+        transportCarbonKg(m.massKg, DISPOSAL_DISTANCE_KM, mode) +
+        m.massKg * perKgDisposal +
+        m.massKg * biogenicReleasePerKg(spec);
+
+      replacementKg += replacements * perCycle;
+    }
+  }
+
+  return {
+    replacementKg,
+    demolitionKg,
+    disposalTransportKg,
+    disposalKg,
+    biogenicReleaseKg,
+    endOfLifeKg: demolitionKg + disposalTransportKg + disposalKg + biogenicReleaseKg,
+    replacedItems,
+  };
+}
 
 export interface TransportTotals {
   /** kgCO2e, module A4 */

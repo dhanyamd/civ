@@ -6,7 +6,7 @@ import { PartPanel } from '@/components/studio/PartPanel';
 import { UploadedPartPanel } from '@/components/studio/UploadedPartPanel';
 import { IfcPartPanel } from '@/components/studio/IfcPartPanel';
 import { BuildingSummary } from '@/components/studio/BuildingSummary';
-import { TransportSummary } from '@/components/studio/TransportSummary';
+import { LifecycleSummary } from '@/components/studio/LifecycleSummary';
 import { BUILDINGS, DEFAULT_BUILDING_ID } from '@/data/library';
 import { DATA_VINTAGE, ICMD_COVERAGE, INDIA_COST_COVERAGE, MATERIAL_COUNT, applyRegion, type CarbonRegion } from '@/data/materials';
 import { clearInsightCache } from '@/hooks/useInsight';
@@ -356,7 +356,11 @@ export default function App() {
           )}
 
           {!showingCustom && (
-            <TransportSummary elements={totals.elements} productCarbonKg={totals.carbonKg} />
+            <LifecycleSummary
+              elements={totals.elements}
+              productCarbonKg={totals.carbonKg}
+              biogenicKg={totals.biogenicKg}
+            />
           )}
         </aside>
       </main>
