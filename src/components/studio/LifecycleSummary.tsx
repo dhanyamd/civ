@@ -14,6 +14,8 @@ interface Props {
   biogenicKg: number;
   /** caveat shown when the quantities came out of an IFC file */
   sourceNote?: string;
+  /** material names in the file that no mapping rule covers */
+  unmatchedNames?: string[];
 }
 
 /**
@@ -24,7 +26,13 @@ interface Props {
  * supply chain, and B4/C1–C4 depend on how long components are kept and what
  * is done with them. A single number would hide that gradient entirely.
  */
-export function LifecycleSummary({ elements, productCarbonKg, biogenicKg, sourceNote }: Props) {
+export function LifecycleSummary({
+  elements,
+  productCarbonKg,
+  biogenicKg,
+  sourceNote,
+  unmatchedNames,
+}: Props) {
   const [mode, setMode] = useState<TransportMode>(DEFAULT_MODE);
   const [override, setOverride] = useState('');
   const [years, setYears] = useState(REFERENCE_STUDY_PERIOD_YEARS);
@@ -149,6 +157,27 @@ export function LifecycleSummary({ elements, productCarbonKg, biogenicKg, source
 
       {sourceNote && (
         <p className="text-[11px] leading-relaxed text-stone-600">{sourceNote}</p>
+      )}
+
+      {/* Naming the unmatched materials is the whole point of reporting them:
+          a count tells you coverage is short, the names tell you what to fix. */}
+      {unmatchedNames && unmatchedNames.length > 0 && (
+        <details className="rounded-lg border border-amber-200 bg-amber-50 p-2.5">
+          <summary className="cursor-pointer text-[11px] font-semibold text-amber-900">
+            {unmatchedNames.length} material names carry no figure — show them
+          </summary>
+          <ul className="mt-2 flex flex-col gap-1">
+            {unmatchedNames.map((n) => (
+              <li key={n} className="font-mono text-[10px] leading-snug text-amber-900">
+                {n}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[10px] leading-relaxed text-amber-800">
+            Each of these drops every element built from it. Adding a rule for the name in
+            src/lib/ifcMaterialMap.ts brings those elements back into the figures.
+          </p>
+        </details>
       )}
 
       <p className="text-[11px] leading-relaxed text-stone-500">

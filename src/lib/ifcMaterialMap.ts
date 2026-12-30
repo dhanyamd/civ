@@ -23,9 +23,28 @@ const RULES: Rule[] = [
   // Non-materials that appear in IFC layer sets
   { test: /air\s*(space|layer|gap|cavity)|luftschicht/i, materialId: null, reason: 'Air layer — no material, no carbon' },
   { test: /^\s*(default|unnamed|<unnamed>|empty|empty fill|solid|solid fill|by category)\s*$/i, materialId: null, reason: 'Placeholder, not a real material' },
+  // Revit writes these when nobody assigned a material. "Default New Material(10)"
+  // is not an obscure product this dataset is missing — it is an element whose
+  // material was never specified, and no rule can honestly resolve it.
+  {
+    test: /^\s*default\s+(new\s+material|wall|floor|roof|material)\b|^\s*default\s+new\s+material\s*\(\d+\)\s*$/i,
+    materialId: null,
+    reason: 'Revit default — the model never specified a material for this element',
+  },
+  // Colour names are the same failure: the modeller described the appearance,
+  // not the construction. Kept narrow so a real product name never matches.
+  {
+    test: /^\s*(light|dark|little bit dark|bright|pale)?\s*(pink|red|blue|green|yellow|purple|orange|white|black|grey|gray|beige|cream)(\s+(tile|paint|colour|color))?\s*$/i,
+    materialId: null,
+    reason: 'A colour, not a material — the model describes how it looks, not what it is',
+  },
   { test: /projektnullpunkt|schnittmaterial|^\s*(post|drop beam)\s*$/i, materialId: null, reason: 'Modelling aid, not a building material' },
   { test: /\b(grass|soil|topsoil|meadow|gravel|sand|water|foliage|bark|umgebung|erde|kies)\b/i, materialId: null, reason: 'Ground or site material — not costed here' },
   { test: /vapou?r barrier|dpm|separator|pe[\s-]*separator|markierung/i, materialId: null, reason: 'Thin barrier or marking layer — not costed here' },
+  // Exact match only: "Rammed Earth" is a wall and must not land here.
+  { test: /^\s*earth\s*$/i, materialId: null, reason: 'Ground or site material — not costed here' },
+  { test: /asphalt.*pavement|pavement.*asphalt/i, materialId: null, reason: 'External paving — outside the building, not costed here' },
+  { test: /^\s*acrylic\b|^\s*polyester\b/i, materialId: null, reason: 'Light fitting or furnishing component — not building fabric' },
   { test: /\b(leather|linen|silk|fabric|cowhide)\b/i, materialId: null, reason: 'Furnishing / textile — not costed here' },
 
   // Reinforced concrete must be caught before the steel rules: "Stahlbeton"
@@ -61,7 +80,7 @@ const RULES: Rule[] = [
   { test: /\b(stone|granite|limestone|naturstein|granit|kalkstein)\b/i, materialId: 'limestone' },
   { test: /\b(slate|schiefer)\b/i, materialId: 'slate-natural' },
   { test: /\bbitumen\b|bitumenbahn/i, materialId: 'epdm-membrane' },
-  { test: /fib(re|er)\s*cement|faserzement|equitone/i, materialId: 'fibre-cement' },
+  { test: /fib(re|er)\s*cement|faserzement|equitone|cementitious\s*backer|backer\s*board/i, materialId: 'fibre-cement' },
 
   // Envelope
   { test: /epdm|single\s*ply|roof(\s*ing)?\s*membrane|roofing.*(membrane|barrier)|dachdeckung|membrane\s*[-–]\s*(water|rain)proof|abdichtung/i, materialId: 'epdm-membrane' },

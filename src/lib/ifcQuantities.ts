@@ -42,6 +42,12 @@ export interface IfcRollup {
   elementsWithoutVolume: number;
   /** elements sharing volume between several materials */
   elementsSplit: number;
+  /**
+   * Elements whose every material name is a placeholder, a colour or a site
+   * material — the model never said what they are built from. Distinct from a
+   * missing rule: no rule can resolve "Default New Material(10)".
+   */
+  elementsUnspecified: number;
   /** material names the dataset has no rule for */
   unmatchedNames: string[];
 }
@@ -66,6 +72,7 @@ export function rollupIfc(loaded: LoadedIfc): IfcRollup {
   let massKg = 0;
   let elementsWithoutVolume = 0;
   let elementsSplit = 0;
+  let elementsUnspecified = 0;
 
   for (const [id, element] of loaded.elements) {
     const volume = volumeById.get(id);
@@ -80,7 +87,11 @@ export function rollupIfc(loaded: LoadedIfc): IfcRollup {
     }
 
     const specs = matches.flatMap((m) => (m.spec ? [m.spec] : []));
-    if (!specs.length) continue;
+    if (!specs.length) {
+      // Recognised as a non-material rather than simply unknown.
+      if (matches.length && matches.every((m) => m.matched)) elementsUnspecified += 1;
+      continue;
+    }
     if (specs.length > 1) elementsSplit += 1;
 
     const share = volume / specs.length;
@@ -115,6 +126,7 @@ export function rollupIfc(loaded: LoadedIfc): IfcRollup {
     elementsTotal: loaded.elements.size,
     elementsWithoutVolume,
     elementsSplit,
+    elementsUnspecified,
     unmatchedNames: [...unmatched].sort(),
   };
 }

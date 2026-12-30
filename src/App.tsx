@@ -311,10 +311,15 @@ export default function App() {
                   ? ` ${ifcRollup.elementsSplit} name several materials without saying the proportions, so their volume is divided equally.`
                   : ''
               }${
+                ifcRollup.elementsUnspecified
+                  ? ` ${ifcRollup.elementsUnspecified} carry only placeholder or colour names — the model never specified what they are built from, which no mapping rule can resolve.`
+                  : ''
+              }${
                 ifcRollup.unmatchedNames.length
                   ? ` ${ifcRollup.unmatchedNames.length} material names had no rule and carry no figure.`
                   : ''
               }`}
+              unmatchedNames={ifcRollup.unmatchedNames}
             />
           )}
 
