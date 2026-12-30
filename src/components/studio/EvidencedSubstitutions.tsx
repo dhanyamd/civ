@@ -84,11 +84,23 @@ export function EvidencedSubstitutions({
 
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-sm font-bold text-stone-900">Alternatives from the dataset</h3>
-        <span className="text-xs text-stone-500">
-          {shown.length} option{shown.length === 1 ? '' : 's'}
-        </span>
+      <div className="flex flex-col gap-1">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="text-sm font-bold text-stone-900">Alternatives from the dataset</h3>
+          <span className="text-xs text-stone-500">
+            {shown.length} option{shown.length === 1 ? '' : 's'}
+          </span>
+        </div>
+        {/* The question "what am I looking at" arrives at the heading, not at
+            the footnote, so it is answered here as well. */}
+        <p className="text-xs leading-relaxed text-stone-600">
+          Materials that could replace{' '}
+          <span className="font-semibold text-stone-800">
+            {currentQ.material.short.toLowerCase()}
+          </span>{' '}
+          in this element, at the same volume. Ranked by the change in carbon over the whole life
+          of the building, best first.
+        </p>
       </div>
 
       <div className="flex flex-col gap-2">
