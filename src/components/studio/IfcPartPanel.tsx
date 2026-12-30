@@ -147,7 +147,7 @@ export function IfcPartPanel({ selection, element, modelName, currency }: Props)
       {!quantity || !context ? (
         <p className="rounded-xl bg-stone-50 p-4 text-sm leading-relaxed text-stone-700">
           {matches.length === 0
-            ? 'Without a material association there is nothing to assess. Try another element — walls, slabs and roofs usually carry one.'
+            ? 'Without a material association there is nothing to assess. Click a structural piece — floor slab, column, wall or glass — not site ground or landscaping.'
             : usable.length === 0
               ? 'None of this element’s materials matched the carbon dataset yet.'
               : 'This element’s geometry is not closed, so no reliable volume could be measured from it.'}

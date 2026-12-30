@@ -1,14 +1,19 @@
 import * as THREE from 'three';
-import { IfcAPI, IFCRELASSOCIATESMATERIAL } from 'web-ifc';
+import { IfcAPI, IFCMATERIAL, IFCRELASSOCIATESMATERIAL, IFCRELDEFINESBYTYPE } from 'web-ifc';
 
 /**
  * Loads an IFC building model and pulls out what glTF cannot carry: the real
  * material each element was specified with, as authored by whoever modelled it.
  *
- * An IFC file holds `IFCMATERIAL('Masonry - Brick')`,
- * `IFCMATERIAL('Metal - Steel - 345 MPa')` and so on, associated to elements
- * through `IfcRelAssociatesMaterial`. That is real industrial data, not
- * anything this app invented, which is the whole reason for supporting it.
+ * Materials can sit almost anywhere in IFC:
+ *   - directly on an instance via IfcRelAssociatesMaterial
+ *   - on the type (IfcSlabType / IfcColumnType / …) and inherited via
+ *     IfcRelDefinesByType / IsTypedBy / ObjectTypeOf
+ *   - nested inside layer sets, profile sets, constituent sets, lists
+ *
+ * We take every path: a bulk scan of the relationships, plus web-ifc's own
+ * `properties.getMaterialsProperties` (instance AND type) for each mesh, so a
+ * material shows up regardless of where the authoring tool put it.
  */
 
 export interface IfcElement {
@@ -53,34 +58,57 @@ function decodeString(value: unknown): string {
   return '';
 }
 
+/** web-ifc sometimes returns a bare number, sometimes `{ expressID }`. */
+function expressIdOf(obj: unknown): number | null {
+  if (typeof obj === 'number' && Number.isFinite(obj)) return obj;
+  if (!obj || typeof obj !== 'object') return null;
+  const id = (obj as { expressID?: unknown }).expressID;
+  return typeof id === 'number' ? id : null;
+}
+
+/** RelatedObjects is an array in the schema, but single-item links show up as one object. */
+function asList(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value;
+  if (value == null) return [];
+  return [value];
+}
+
+/** Pull every material name out of an IfcMaterial* definition tree. */
+function collectNames(relating: unknown, out: Set<string>, depth = 0) {
+  if (!relating || depth > 8 || typeof relating !== 'object') return;
+  const node = relating as Record<string, unknown>;
+
+  const direct = decodeString(node.Name);
+  if (direct) out.add(direct);
+
+  for (const key of [
+    'ForLayerSet',
+    'ForProfileSet',
+    'LayerSet',
+    'ProfileSet',
+    'MaterialLayers',
+    'Materials',
+    'MaterialConstituents',
+    'MaterialProfiles',
+    'Material',
+  ]) {
+    const child = node[key];
+    if (Array.isArray(child)) child.forEach((c) => collectNames(c, out, depth + 1));
+    else if (child) collectNames(child, out, depth + 1);
+  }
+}
+
+function mergeNames(map: Map<number, string[]>, id: number, names: Iterable<string>) {
+  const existing = map.get(id) ?? [];
+  map.set(id, [...new Set([...existing, ...names])]);
+}
+
 /**
- * Walk every material-association relationship and build element → material
- * names. IFC nests materials several ways (single, layer set, list, profile
- * set), so each shape is handled rather than assuming one.
+ * Fast bulk pass: every IfcRelAssociatesMaterial, then push type-level
+ * associations down onto instances via IfcRelDefinesByType.
  */
-function readMaterials(ifc: IfcAPI, modelId: number): Map<number, string[]> {
-  const byElement = new Map<number, string[]>();
-
-  const collectNames = (relating: unknown, out: Set<string>, depth = 0) => {
-    if (!relating || depth > 6) return;
-    const node = relating as Record<string, unknown>;
-
-    const direct = decodeString(node.Name);
-    if (direct) out.add(direct);
-
-    for (const key of [
-      'ForLayerSet',
-      'MaterialLayers',
-      'Materials',
-      'MaterialConstituents',
-      'MaterialProfiles',
-      'Material',
-    ]) {
-      const child = node[key];
-      if (Array.isArray(child)) child.forEach((c) => collectNames(c, out, depth + 1));
-      else if (child) collectNames(child, out, depth + 1);
-    }
-  };
+function readMaterialsBulk(ifc: IfcAPI, modelId: number): Map<number, string[]> {
+  const byObject = new Map<number, string[]>();
 
   const rels = ifc.GetLineIDsWithType(modelId, IFCRELASSOCIATESMATERIAL);
   for (let i = 0; i < rels.size(); i += 1) {
@@ -95,17 +123,77 @@ function readMaterials(ifc: IfcAPI, modelId: number): Map<number, string[]> {
     collectNames(rel.RelatingMaterial, names);
     if (!names.size) continue;
 
-    const objects = rel.RelatedObjects;
-    if (!Array.isArray(objects)) continue;
-    for (const obj of objects) {
-      const expressId = (obj as { expressID?: number })?.expressID;
-      if (typeof expressId !== 'number') continue;
-      const existing = byElement.get(expressId) ?? [];
-      byElement.set(expressId, [...new Set([...existing, ...names])]);
+    for (const obj of asList(rel.RelatedObjects)) {
+      const id = expressIdOf(obj);
+      if (id != null) mergeNames(byObject, id, names);
     }
   }
 
-  return byElement;
+  const typeRels = ifc.GetLineIDsWithType(modelId, IFCRELDEFINESBYTYPE);
+  for (let i = 0; i < typeRels.size(); i += 1) {
+    let rel: Record<string, unknown>;
+    try {
+      rel = ifc.GetLine(modelId, typeRels.get(i), true) as Record<string, unknown>;
+    } catch {
+      continue;
+    }
+
+    const typeId = expressIdOf(rel.RelatingType);
+    if (typeId == null) continue;
+    const typeMats = byObject.get(typeId);
+    if (!typeMats?.length) continue;
+
+    for (const obj of asList(rel.RelatedObjects)) {
+      const id = expressIdOf(obj);
+      if (id != null) mergeNames(byObject, id, typeMats);
+    }
+  }
+
+  return byObject;
+}
+
+/**
+ * Per-element pass via web-ifc's Properties helper.
+ *
+ * `includeTypeMaterials` replaces rather than merges, so we call it twice —
+ * once for the instance, once for its type — and union the names. That covers
+ * Revit (materials on instances) and IFC4 / IfcOpenShell (materials on types).
+ */
+async function materialsViaProperties(
+  ifc: IfcAPI,
+  modelId: number,
+  expressId: number,
+): Promise<string[]> {
+  const out = new Set<string>();
+  for (const includeType of [false, true]) {
+    try {
+      const defs = await ifc.properties.getMaterialsProperties(modelId, expressId, true, includeType);
+      for (const def of defs) collectNames(def, out);
+    } catch {
+      /* some entities have no material inverse; that is fine */
+    }
+  }
+  return [...out];
+}
+
+/** Every named IfcMaterial in the file — used for the model-level count. */
+function allMaterialNamesInFile(ifc: IfcAPI, modelId: number): string[] {
+  const names = new Set<string>();
+  try {
+    const ids = ifc.GetLineIDsWithType(modelId, IFCMATERIAL);
+    for (let i = 0; i < ids.size(); i += 1) {
+      try {
+        const line = ifc.GetLine(modelId, ids.get(i), false) as Record<string, unknown>;
+        const name = decodeString(line.Name);
+        if (name) names.add(name);
+      } catch {
+        /* skip unreadable rows */
+      }
+    }
+  } catch {
+    /* older schemas / empty models */
+  }
+  return [...names].sort();
 }
 
 /** Geometry for one express id, already in world placement. */
@@ -164,14 +252,15 @@ export async function loadIfc(
   });
 
   onProgress?.('Reading material associations');
-  const materialsByElement = readMaterials(ifc, modelId);
+  const materialsByElement = readMaterialsBulk(ifc, modelId);
+  const fileMaterialNames = allMaterialNamesInFile(ifc, modelId);
 
   onProgress?.('Building geometry');
   const root = new THREE.Group();
   root.name = 'ifc-model';
   const elements = new Map<number, IfcElement>();
   const owned: (THREE.BufferGeometry | THREE.Material)[] = [];
-  const allMaterialNames = new Set<string>();
+  const streamedIds: number[] = [];
 
   ifc.StreamAllMeshes(modelId, (mesh) => {
     const expressId = mesh.expressID;
@@ -193,7 +282,7 @@ export async function loadIfc(
     }
 
     const materials = materialsByElement.get(expressId) ?? [];
-    materials.forEach((m) => allMaterialNames.add(m));
+    streamedIds.push(expressId);
 
     const group = new THREE.Group();
     group.name = name || ifcType || `Element ${expressId}`;
@@ -227,15 +316,36 @@ export async function loadIfc(
     });
   });
 
+  // Second pass: official Properties API for every mesh (instance + type).
+  // Catches anything the bulk scan missed, wherever the authoring tool put it.
+  onProgress?.('Resolving materials on every element');
+  const CONCURRENCY = 32;
+  for (let i = 0; i < streamedIds.length; i += CONCURRENCY) {
+    const chunk = streamedIds.slice(i, i + CONCURRENCY);
+    const resolved = await Promise.all(chunk.map((id) => materialsViaProperties(ifc, modelId, id)));
+    chunk.forEach((id, idx) => {
+      const fromApi = resolved[idx];
+      if (!fromApi.length) return;
+      const el = elements.get(id);
+      if (!el) return;
+      el.materials = [...new Set([...el.materials, ...fromApi])];
+      materialsByElement.set(id, el.materials);
+    });
+  }
+
   ifc.CloseModel(modelId);
 
   // IFC is Z-up; three.js is Y-up.
   root.rotation.x = -Math.PI / 2;
 
+  const attachedNames = new Set<string>();
+  elements.forEach((el) => el.materials.forEach((m) => attachedNames.add(m)));
+  const materialNames = [...new Set([...fileMaterialNames, ...attachedNames])].sort();
+
   return {
     root,
     elements,
-    materialNames: [...allMaterialNames].sort(),
+    materialNames,
     dispose: () => {
       owned.forEach((o) => o.dispose());
       root.clear();

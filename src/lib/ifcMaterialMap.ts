@@ -24,18 +24,19 @@ const RULES: Rule[] = [
   { test: /air\s*(space|layer|gap|cavity)|luftschicht/i, materialId: null, reason: 'Air layer — no material, no carbon' },
   { test: /^\s*(default|unnamed|<unnamed>|empty|empty fill|solid|solid fill|by category)\s*$/i, materialId: null, reason: 'Placeholder, not a real material' },
   { test: /projektnullpunkt|schnittmaterial|^\s*(post|drop beam)\s*$/i, materialId: null, reason: 'Modelling aid, not a building material' },
-  { test: /\b(grass|soil|topsoil|gravel|sand|water|umgebung|erde|kies)\b/i, materialId: null, reason: 'Ground or site material — not costed here' },
+  { test: /\b(grass|soil|topsoil|meadow|gravel|sand|water|foliage|bark|umgebung|erde|kies)\b/i, materialId: null, reason: 'Ground or site material — not costed here' },
   { test: /vapou?r barrier|dpm|separator|pe[\s-]*separator|markierung/i, materialId: null, reason: 'Thin barrier or marking layer — not costed here' },
+  { test: /\b(leather|linen|silk|fabric|cowhide)\b/i, materialId: null, reason: 'Furnishing / textile — not costed here' },
 
   // Reinforced concrete must be caught before the steel rules: "Stahlbeton"
   // contains "Stahl" but is concrete, not a steel section.
-  { test: /stahlbeton|reinforced concrete|ortbeton|fertigbeton/i, materialId: 'concrete-c3240-cem1' },
+  { test: /stahlbeton|reinforced concrete|ortbeton|fertigbeton|leichtbeton/i, materialId: 'concrete-c3240-cem1' },
 
   // Steel, most specific first
   { test: /steel.*\b(\d{3})\s*mpa/i, materialId: 'steel-section-virgin' },
   { test: /\b(s235|s275|s355|s460)\b/i, materialId: 'steel-section-virgin' },
   { test: /baustahl|structural steel|steel\s*[-–]\s*structural/i, materialId: 'steel-section-virgin' },
-  { test: /stainless|edelstahl/i, materialId: 'steel-section-virgin', reason: undefined },
+  { test: /stainless|edelstahl|brushed\s*stainless/i, materialId: 'steel-section-virgin' },
   { test: /steel\s*[-–]\s*(deck|light frame|sheet|profiled|cladding)|colorbond|trapezblech/i, materialId: 'steel-sheet-galv' },
   { test: /verzinkt|galvanis/i, materialId: 'steel-sheet-galv' },
   // "Stahl" on its own, after the Stahlbeton rule above has had its chance.
@@ -43,7 +44,7 @@ const RULES: Rule[] = [
   { test: /\b(rebar|reinforc\w*\s*bar|reinforcement)\b/i, materialId: 'rebar-virgin' },
   { test: /stud\s*layer|metal\s*stud|firring|furring/i, materialId: 'steel-sheet-galv' },
   { test: /chain\s*link|steel\s*(sheet|deck|profiled|cladding)/i, materialId: 'steel-sheet-galv' },
-  { test: /\b(steel|metal\s*-\s*steel)\b/i, materialId: 'steel-section-virgin' },
+  { test: /\b(steel|metal\s*-\s*steel|brass)\b/i, materialId: 'steel-section-virgin' },
 
   // Other metals
   { test: /alumini?um/i, materialId: 'aluminium-primary' },
@@ -54,29 +55,31 @@ const RULES: Rule[] = [
   { test: /aerated|aac|autoclav/i, materialId: 'block-aac' },
   { test: /\b(grout|mortar|screed)\b/i, materialId: 'screed-sand-cement' },
   { test: /cast[\s-]*in[\s-]*(situ|place)|in[\s-]*situ.*concrete|concrete|\bbeton\b/i, materialId: 'concrete-c3240-cem1' },
-  { test: /\b(brick|ziegel)\b|masonry.*brick|face brick|brick paving/i, materialId: 'brick-common' },
+  { test: /\b(brick|ziegel|mauerwerk)\b|masonry.*brick|face brick|brick paving/i, materialId: 'brick-common' },
+  // Travertine / marble / bluestone before the generic stone rule
+  { test: /\b(travertine|marble|bluestone|hearth\s*stone)\b/i, materialId: 'limestone' },
   { test: /\b(stone|granite|limestone|naturstein|granit|kalkstein)\b/i, materialId: 'limestone' },
   { test: /\b(slate|schiefer)\b/i, materialId: 'slate-natural' },
-  { test: /\bbitumen\b/i, materialId: 'epdm-membrane' },
-  { test: /fib(re|er)\s*cement|faserzement/i, materialId: 'fibre-cement' },
+  { test: /\bbitumen\b|bitumenbahn/i, materialId: 'epdm-membrane' },
+  { test: /fib(re|er)\s*cement|faserzement|equitone/i, materialId: 'fibre-cement' },
 
   // Envelope
-  { test: /epdm|single\s*ply|roofing.*(membrane|barrier)|membrane\s*[-–]\s*(water|rain)proof|abdichtung/i, materialId: 'epdm-membrane' },
-  { test: /rigid\s*insulation|\beps\b|xps|polystyrene|plastic hard|insulated\s*panel/i, materialId: 'eps' },
+  { test: /epdm|single\s*ply|roof(\s*ing)?\s*membrane|roofing.*(membrane|barrier)|dachdeckung|membrane\s*[-–]\s*(water|rain)proof|abdichtung/i, materialId: 'epdm-membrane' },
+  { test: /rigid\s*insulation|\beps\b|xps|polystyrene|plastic hard|insulated\s*panel|dämmung\s*[-–]?\s*hart/i, materialId: 'eps' },
   { test: /semi[\s-]*rigid|mineral\s*wool|glass\s*wool|rock\s*wool|fiber hard|insulation|dämmung|dämmstoff/i, materialId: 'mineral-wool' },
-  { test: /\b(glass|glazing|glazed|glas)\b/i, materialId: 'glass-igu' },
+  { test: /\b(glass|glazing|glazed|glas|float\s*glass|isolierverglasung)\b/i, materialId: 'glass-igu' },
 
   // Timber
   { test: /\b(clt|cross[\s-]*laminated)\b/i, materialId: 'clt' },
   { test: /\bglulam|glued\s*laminated\b/i, materialId: 'glulam' },
   { test: /plywood|sheathing|osb|lvl|veneer/i, materialId: 'lvl' },
-  { test: /\b(wood|timber|lumber|softwood|hardwood|holz)\b|wall plate/i, materialId: 'softwood-sawn' },
+  { test: /\b(wood|timber|lumber|softwood|hardwood|oak|holz)\b|wall plate/i, materialId: 'softwood-sawn' },
   { test: /\bbamboo\b/i, materialId: 'bamboo-laminated' },
 
   // Finishes
-  { test: /plasterboard|gypsum|drywall|type[\s-]*x|\bgips\b/i, materialId: 'plasterboard' },
+  { test: /plasterboard|gypsum|drywall|type[\s-]*x|\bgips\b|plaster\s*ceiling/i, materialId: 'plasterboard' },
   { test: /ceiling\s*tile|ceiling\s*[-–]\s*plasterboard/i, materialId: 'plasterboard' },
-  { test: /ceramic|porcelain|clay\s*tile|roof\s*tile|tiled|fliese/i, materialId: 'clay-tile' },
+  { test: /ceramic|porcelain|vitreous|clay\s*tile|roof\s*tile|tiled|fliese/i, materialId: 'clay-tile' },
   { test: /\brender\b|float\s*&\s*set|rough\s*2c|\bputz\b/i, materialId: 'lime-plaster' },
   { test: /grano|mortar|estrich|sub-?flooring/i, materialId: 'screed-sand-cement' },
   { test: /\b(lime\s*plaster|render|stucco)\b/i, materialId: 'lime-plaster' },

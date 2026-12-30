@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { AlertTriangle, Loader2 } from 'lucide-react';
+import { AlertTriangle, Loader2, RotateCcw } from 'lucide-react';
 import { buildBuildingScene, buildGround, type ViewMode } from '@/lib/sceneBuilder';
 import type { LoadedIfc } from '@/lib/ifcLoader';
 import { meshVolume } from '@/lib/quantities';
@@ -81,9 +81,19 @@ function approximateVolume(mesh: THREE.Mesh): number | undefined {
   return volume;
 }
 
-function frameCamera(root: THREE.Object3D, camera: THREE.PerspectiveCamera, controls: OrbitControls) {
+interface Framing {
+  center: THREE.Vector3;
+  radius: number;
+}
+
+/** Frames the model and reports the framing, which also bounds panning. */
+function frameCamera(
+  root: THREE.Object3D,
+  camera: THREE.PerspectiveCamera,
+  controls: OrbitControls,
+): Framing | null {
   const box = new THREE.Box3().setFromObject(root);
-  if (box.isEmpty()) return;
+  if (box.isEmpty()) return null;
   const size = box.getSize(new THREE.Vector3());
   const center = box.getCenter(new THREE.Vector3());
   const radius = Math.max(size.x, size.y, size.z) || 1;
@@ -96,6 +106,7 @@ function frameCamera(root: THREE.Object3D, camera: THREE.PerspectiveCamera, cont
   controls.minDistance = radius * 0.25;
   controls.maxDistance = radius * 5;
   controls.update();
+  return { center: center.clone(), radius };
 }
 
 export function ModelViewer({
@@ -113,6 +124,7 @@ export function ModelViewer({
   const contentRef = useRef<THREE.Object3D | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
+  const framingRef = useRef<Framing | null>(null);
   const onSelectRef = useRef(onSelect);
   const onIfcLoadedRef = useRef(onIfcLoaded);
   const [status, setStatus] = useState<Status>('loading');
@@ -153,7 +165,14 @@ export function ModelViewer({
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
+    // 0.08 kept gliding for a beat after the drag ended, which reads as the
+    // camera carrying on by itself; this settles it promptly instead. The
+    // speeds are trimmed below 1 so a single scroll notch or wrist movement
+    // does not throw the view across the model.
+    controls.dampingFactor = 0.18;
+    controls.rotateSpeed = 0.7;
+    controls.zoomSpeed = 0.6;
+    controls.panSpeed = 0.6;
     controls.maxPolarAngle = Math.PI * 0.495;
     controlsRef.current = controls;
 
@@ -192,6 +211,19 @@ export function ModelViewer({
     let frame = 0;
     const animate = () => {
       frame = requestAnimationFrame(animate);
+      // Panning is otherwise unbounded: the orbit target walks off the model
+      // and leaves you spinning around empty space with no way back.
+      const framing = framingRef.current;
+      if (framing) {
+        const drift = controls.target.distanceTo(framing.center);
+        const limit = framing.radius * 0.6;
+        if (drift > limit) {
+          controls.target
+            .sub(framing.center)
+            .multiplyScalar(limit / drift)
+            .add(framing.center);
+        }
+      }
       controls.update();
       renderer.render(scene, camera);
     };
@@ -300,7 +332,7 @@ export function ModelViewer({
       contentRef.current = content;
       // Frame on the building alone — adding the ground first would make the
       // site plane set the bounding box and push the camera miles out.
-      frameCamera(content, camera, controls);
+      framingRef.current = frameCamera(content, camera, controls);
       if (groundSize) content.add(buildGround(groundSize));
       setStatus('ready');
       cleanup = () => {
@@ -420,6 +452,15 @@ export function ModelViewer({
     };
   }, [selectedKey, status, sceneKey, building, ifcUrl]);
 
+  const resetView = () => {
+    const content = contentRef.current;
+    const camera = cameraRef.current;
+    const controls = controlsRef.current;
+    if (content && camera && controls) {
+      framingRef.current = frameCamera(content, camera, controls);
+    }
+  };
+
   const hint = useMemo(
     () =>
       building || ifcUrl
@@ -462,9 +503,20 @@ export function ModelViewer({
       )}
 
       {status === 'ready' && (
-        <p className="pointer-events-none absolute bottom-4 left-4 rounded-full bg-white/85 px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-sm backdrop-blur">
-          {hint}
-        </p>
+        <>
+          <p className="pointer-events-none absolute bottom-4 left-4 rounded-full bg-white/85 px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-sm backdrop-blur">
+            {hint}
+          </p>
+          {/* A way back whenever the view has been orbited or zoomed into a corner. */}
+          <button
+            type="button"
+            onClick={resetView}
+            className="absolute right-4 top-4 flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-sm backdrop-blur transition-colors hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            Reset view
+          </button>
+        </>
       )}
     </div>
   );
