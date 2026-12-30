@@ -153,8 +153,11 @@ export function PartPanel({
         {visited.has('optimise') && (
           <div hidden={tab !== 'optimise'} className="flex flex-col gap-6">
             <EvidencedSubstitutions
-              elementQ={elementQ}
-              currentMaterialId={current.material.id}
+              currentQ={current}
+              swapGroup={
+                element.composition.find((c) => c.materialId === current.material.id)?.swapGroup ??
+                'fixed'
+              }
               buildingCarbonKg={buildingCarbonKg}
               currency={currency}
               scenario={scenario}

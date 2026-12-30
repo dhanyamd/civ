@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { FileCode2, HelpCircle, Sparkles } from 'lucide-react';
 import { MaterialDetails } from '@/components/studio/MaterialDetails';
 import { MaterialOptimise } from '@/components/studio/MaterialOptimise';
-import { matchIfcMaterial, roleFromIfcType } from '@/lib/ifcMaterialMap';
+import { EvidencedSubstitutions } from '@/components/studio/EvidencedSubstitutions';
+import { matchIfcMaterial, roleFromIfcType, swapGroupForRole } from '@/lib/ifcMaterialMap';
 import { MATERIALS, maybeMaterial } from '@/data/materials';
 import { classifyMaterialName, type MaterialClassification } from '@/lib/insightClient';
 import type { Scenario } from '@/lib/quantities';
@@ -230,7 +231,14 @@ export function IfcPartPanel({ selection, element, modelName, currency,
               />
             </div>
             {visited.has('optimise') && (
-              <div hidden={tab !== 'optimise'}>
+              <div hidden={tab !== 'optimise'} className="flex flex-col gap-6">
+                <EvidencedSubstitutions
+                  currentQ={quantity}
+                  swapGroup={swapGroupForRole(role)}
+                  buildingCarbonKg={0}
+                  currency={currency}
+                  scenario={scenario}
+                />
                 <MaterialOptimise
                   currentName={current?.spec?.short ?? current?.ifcName ?? 'this material'}
                   context={context}

@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { BadgeCheck, CircleDashed } from 'lucide-react';
-import { substitutionsFor, type Scenario } from '@/lib/quantities';
+import { substitutionsFromPool, type Scenario } from '@/lib/quantities';
 import { carbonDelta, moneyDelta, type CurrencyCode } from '@/lib/format';
-import type { ElementQuantity } from '@/types/studio';
+import type { MaterialQuantity } from '@/types/studio';
 
 interface Props {
-  elementQ: ElementQuantity;
-  currentMaterialId: string;
+  currentQ: MaterialQuantity;
+  /** which pool this material may be swapped within */
+  swapGroup: string;
   buildingCarbonKg: number;
   currency: CurrencyCode;
   scenario: Scenario;
@@ -24,8 +25,8 @@ interface Props {
  * should explain itself, otherwise it reads as the tool having no answer.
  */
 export function EvidencedSubstitutions({
-  elementQ,
-  currentMaterialId,
+  currentQ,
+  swapGroup,
   buildingCarbonKg,
   currency,
   scenario,
@@ -33,12 +34,12 @@ export function EvidencedSubstitutions({
   const [epdOnly, setEpdOnly] = useState(true);
 
   const evidenced = useMemo(
-    () => substitutionsFor(elementQ, currentMaterialId, buildingCarbonKg, true, scenario),
-    [elementQ, currentMaterialId, buildingCarbonKg, scenario],
+    () => substitutionsFromPool(currentQ, swapGroup, buildingCarbonKg, true, scenario),
+    [currentQ, swapGroup, buildingCarbonKg, scenario],
   );
   const everything = useMemo(
-    () => substitutionsFor(elementQ, currentMaterialId, buildingCarbonKg, false, scenario),
-    [elementQ, currentMaterialId, buildingCarbonKg, scenario],
+    () => substitutionsFromPool(currentQ, swapGroup, buildingCarbonKg, false, scenario),
+    [currentQ, swapGroup, buildingCarbonKg, scenario],
   );
 
   const shown = epdOnly ? evidenced : everything;

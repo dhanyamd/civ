@@ -100,25 +100,23 @@ export function quantifyBuilding(building: BuildingModel): BuildingTotals {
  * earned. Results are ranked by carbon saved and infeasible-by-role options
  * never enter the list.
  */
-export function substitutionsFor(
-  elementQ: ElementQuantity,
-  currentMaterialId: string,
+/**
+ * Candidate substitutions for one material, given the pool it may be swapped
+ * within.
+ *
+ * Split out from `substitutionsFor` because an IFC element has no composition
+ * to read a swap group from — the group comes from its entity type instead —
+ * and both paths must offer the same alternatives.
+ */
+export function substitutionsFromPool(
+  currentQ: MaterialQuantity,
+  swapGroup: string,
   buildingCarbonKg: number,
-  /**
-   * When true, only materials whose factor comes from a published EPD are
-   * offered. This is the default: an alternative you cannot evidence is not
-   * much use in a carbon assessment. Emerging products such as mycelium or
-   * geopolymer have no EPD yet, which is itself worth seeing.
-   */
   epdOnly = true,
   scenario?: Scenario,
 ): SubstitutionWithSizing[] {
-  const element = elementQ.element;
-  const part = element.composition.find((p) => p.materialId === currentMaterialId);
-  const currentQ = elementQ.materials.find((m) => m.material.id === currentMaterialId);
-  if (!part || !currentQ) return [];
-
-  const pool = SWAP_GROUPS[part.swapGroup as SwapGroup] ?? [];
+  const pool = SWAP_GROUPS[swapGroup as SwapGroup] ?? [];
+  const currentMaterialId = currentQ.material.id;
 
   return pool
     .filter((id) => id !== currentMaterialId)
@@ -171,6 +169,20 @@ export function substitutionsFor(
     .sort((a, b) =>
       scenario ? a.wholeLifeDeltaKg - b.wholeLifeDeltaKg : a.carbonDeltaKg - b.carbonDeltaKg,
     );
+}
+
+/** Substitutions for a material inside a scheduled (parametric) element. */
+export function substitutionsFor(
+  elementQ: ElementQuantity,
+  currentMaterialId: string,
+  buildingCarbonKg: number,
+  epdOnly = true,
+  scenario?: Scenario,
+): SubstitutionWithSizing[] {
+  const part = elementQ.element.composition.find((p) => p.materialId === currentMaterialId);
+  const currentQ = elementQ.materials.find((m) => m.material.id === currentMaterialId);
+  if (!part || !currentQ) return [];
+  return substitutionsFromPool(currentQ, part.swapGroup, buildingCarbonKg, epdOnly, scenario);
 }
 
 /** Kept as a named alias because the components import it by this name. */
