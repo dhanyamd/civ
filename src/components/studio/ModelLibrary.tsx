@@ -1,8 +1,6 @@
 import { useRef, useState } from 'react';
-import { Building2, FileCode2, Link2, Shuffle, Upload } from 'lucide-react';
-import { SAMPLE_GLTF_URLS, SAMPLE_IFC_MODELS } from '@/data/library';
-import type { CatalogueEntry } from '@/lib/ifcCatalogue';
-import type { BuildingModel } from '@/types/studio';
+import { Link2, Upload } from 'lucide-react';
+import { SAMPLE_GLTF_URLS } from '@/data/library';
 
 export interface CustomEntry {
   id: string;
@@ -14,33 +12,21 @@ export interface CustomEntry {
 }
 
 interface Props {
-  buildings: BuildingModel[];
   custom: CustomEntry | null;
   activeId: string;
   error: string | null;
-  onSelectBuilding: (b: BuildingModel) => void;
   onSelectCustom: () => void;
   onUploadFile: (file: File) => void;
   onLoadUrl: (url: string, kind: 'gltf' | 'ifc') => void;
-  catalogue: CatalogueEntry[];
-  catalogueError: string | null;
-  catalogueIndex: number;
-  onGenerateNext: () => void;
 }
 
 export function ModelLibrary({
-  buildings,
   custom,
   activeId,
   error,
-  onSelectBuilding,
   onSelectCustom,
   onUploadFile,
   onLoadUrl,
-  catalogue,
-  catalogueError,
-  catalogueIndex,
-  onGenerateNext,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -48,119 +34,6 @@ export function ModelLibrary({
 
   return (
     <div className="flex flex-col gap-7">
-      <section className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-600">
-            Scheduled buildings
-          </h2>
-          <span className="text-xs text-stone-500">{buildings.length}</span>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          {buildings.map((b) => {
-            const active = b.id === activeId;
-            return (
-              <button
-                key={b.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onSelectBuilding(b)}
-                className={`group flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
-                  active
-                    ? 'border-emerald-700 bg-white shadow-sm ring-1 ring-emerald-700'
-                    : 'border-stone-200 bg-white/50 hover:border-stone-300 hover:bg-white'
-                }`}
-              >
-                <span
-                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                    active ? 'bg-emerald-700 text-white' : 'bg-stone-100 text-stone-600 group-hover:bg-stone-200'
-                  }`}
-                >
-                  <Building2 className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span className="text-sm font-semibold leading-snug text-stone-900">{b.name}</span>
-                  <span className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
-                    {b.typology}
-                  </span>
-                  <span className="text-xs leading-relaxed text-stone-600">{b.description}</span>
-                  <span className="text-xs text-stone-500">
-                    {b.elements.length} elements · {b.grossFloorAreaM2.toLocaleString('en-GB')} m² GFA
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-600">
-            Real IFC buildings
-          </h2>
-          <span className="text-xs text-stone-500">
-            {catalogue.length ? `${catalogueIndex + 1} / ${catalogue.length}` : SAMPLE_IFC_MODELS.length}
-          </span>
-        </div>
-        <p className="text-xs leading-relaxed text-stone-600">
-          Actual BIM models carrying the materials their engineers specified. Loaded from the web.
-        </p>
-
-        <button
-          type="button"
-          onClick={onGenerateNext}
-          disabled={!catalogue.length}
-          className="flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 disabled:cursor-not-allowed disabled:bg-stone-300"
-        >
-          <Shuffle className="h-4 w-4" aria-hidden="true" />
-          {catalogue.length ? 'Generate next building' : 'Loading catalogue…'}
-        </button>
-
-        {catalogue.length > 0 && (
-          <p className="text-xs leading-relaxed text-stone-600">
-            Next up:{' '}
-            <span className="font-semibold text-stone-800">{catalogue[catalogueIndex]?.name}</span>{' '}
-            <span className="text-stone-500">({catalogue[catalogueIndex]?.sizeLabel})</span>
-          </p>
-        )}
-        {catalogueError && <p className="text-xs text-amber-800">{catalogueError}</p>}
-        <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-          Or pick a known-good one
-        </p>
-        <div className="flex flex-col gap-2">
-          {SAMPLE_IFC_MODELS.map((m) => {
-            const on = activeId === 'custom' && custom?.url === m.url;
-            return (
-              <button
-                key={m.url}
-                type="button"
-                aria-pressed={on}
-                onClick={() => onLoadUrl(m.url, 'ifc')}
-                className={`group flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
-                  on
-                    ? 'border-emerald-700 bg-white shadow-sm ring-1 ring-emerald-700'
-                    : 'border-stone-200 bg-white/50 hover:border-stone-300 hover:bg-white'
-                }`}
-              >
-                <span
-                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                    on ? 'bg-emerald-700 text-white' : 'bg-emerald-50 text-emerald-800 group-hover:bg-emerald-100'
-                  }`}
-                >
-                  <FileCode2 className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span className="text-sm font-bold leading-snug text-stone-900">{m.label}</span>
-                  <span className="text-xs text-stone-500">{m.note}</span>
-                  <span className="text-xs leading-relaxed text-stone-700">{m.materials}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
       <section className="flex flex-col gap-3">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-600">
           Your own model

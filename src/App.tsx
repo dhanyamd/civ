@@ -13,7 +13,6 @@ import { clearInsightCache } from '@/hooks/useInsight';
 import { quantifyBuilding } from '@/lib/quantities';
 import { rollupIfc } from '@/lib/ifcQuantities';
 import { fetchAiStatus } from '@/lib/insightClient';
-import { fetchIfcCatalogue, type CatalogueEntry } from '@/lib/ifcCatalogue';
 import { CURRENCIES, type CurrencyCode } from '@/lib/format';
 import type { ViewMode } from '@/lib/sceneBuilder';
 import type { BuildingModel, ViewerSelection } from '@/types/studio';
@@ -22,7 +21,9 @@ import type { LoadedIfc } from '@/lib/ifcLoader';
 const MAX_UPLOAD_BYTES = 250 * 1024 * 1024;
 
 export default function App() {
-  const [buildingId, setBuildingId] = useState(DEFAULT_BUILDING_ID);
+  // Fixed now that the library no longer lists buildings to switch between:
+  // the sample is what loads before a file is dropped in.
+  const buildingId = DEFAULT_BUILDING_ID;
   const [custom, setCustom] = useState<CustomEntry | null>(null);
   const [showingCustom, setShowingCustom] = useState(false);
   const [selection, setSelection] = useState<ViewerSelection | null>(null);
@@ -32,9 +33,6 @@ export default function App() {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [aiReady, setAiReady] = useState<boolean | null>(null);
   const [loadedIfc, setLoadedIfc] = useState<LoadedIfc | null>(null);
-  const [catalogue, setCatalogue] = useState<CatalogueEntry[]>([]);
-  const [catalogueError, setCatalogueError] = useState<string | null>(null);
-  const [catalogueIndex, setCatalogueIndex] = useState(0);
   const objectUrlRef = useRef<string | null>(null);
 
   const building: BuildingModel =
@@ -49,19 +47,6 @@ export default function App() {
     void fetchAiStatus().then((s) => setAiReady(s.aiConfigured));
   }, []);
 
-  // The IFC catalogue is listed live, so Generate steps through real models
-  // rather than a fixed set baked into this file.
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchIfcCatalogue(controller.signal)
-      .then(setCatalogue)
-      .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
-        setCatalogueError(err instanceof Error ? err.message : 'Could not list the IFC models.');
-      });
-    return () => controller.abort();
-  }, []);
-
   useEffect(
     () => () => {
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
@@ -73,12 +58,6 @@ export default function App() {
     fn();
     setSelection(null);
   }, []);
-
-  const handleSelectBuilding = (b: BuildingModel) =>
-    resetTo(() => {
-      setBuildingId(b.id);
-      setShowingCustom(false);
-    });
 
   const handleUploadFile = (file: File) => {
     const name = file.name.toLowerCase();
@@ -130,16 +109,6 @@ export default function App() {
       setShowingCustom(true);
     });
   };
-
-  /** Load the catalogue entry at the cursor, then advance it. */
-  const handleGenerateNext = () => {
-    if (!catalogue.length) return;
-    const entry = catalogue[catalogueIndex % catalogue.length];
-    setCatalogueIndex((i) => (i + 1) % catalogue.length);
-    handleLoadUrl(entry.url, 'ifc');
-  };
-
-
 
   // Quantities for an uploaded IFC model, so the whole-life panel works on a
   // real building too. Walking every mesh is not cheap, so it is memoised on
@@ -251,18 +220,12 @@ export default function App() {
       >
         <aside className="lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           <ModelLibrary
-            buildings={BUILDINGS}
             custom={custom}
             activeId={showingCustom ? 'custom' : building.id}
             error={uploadError}
-            onSelectBuilding={handleSelectBuilding}
             onSelectCustom={() => resetTo(() => setShowingCustom(true))}
             onUploadFile={handleUploadFile}
             onLoadUrl={handleLoadUrl}
-            catalogue={catalogue}
-            catalogueError={catalogueError}
-            catalogueIndex={catalogueIndex}
-            onGenerateNext={handleGenerateNext}
           />
         </aside>
 
@@ -315,40 +278,9 @@ export default function App() {
         </section>
 
         <aside className="flex flex-col gap-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
-          {showingCustom && selection?.kind === 'ifc' ? (
-            <IfcPartPanel
-              key={selection.key}
-              selection={selection}
-              element={loadedIfc?.elements.get(Number(selection.key))}
-              modelName={custom?.name ?? 'model'}
-              currency={currency}
-            />
-          ) : showingCustom && selection?.kind === 'mesh' ? (
-            <UploadedPartPanel selection={selection} modelName={custom?.name ?? 'model'} />
-          ) : selectedElementQ ? (
-            <PartPanel
-              key={selectedElementQ.element.id}
-              building={building}
-              elementQ={selectedElementQ}
-              buildingCarbonKg={totals.carbonKg}
-              currency={currency}
-            />
-          ) : showingCustom ? (
-            <Empty
-              title="Click an element"
-              body={
-                custom?.kind === 'ifc'
-                  ? `This IFC model names ${loadedIfc?.materialNames.length ?? 0} materials. Click a wall, slab or roof to see what it was specified with.`
-                  : 'glTF models carry visual materials only, so the construction material is inferred from the part and material names in the file.'
-              }
-            />
-          ) : (
-            <Empty
-              title="Click any element"
-              body="See what it is made of, how much carbon and cost it carries, and which lower-impact materials could take its place."
-            />
-          )}
-
+          {/* Whole-building figures lead. The element panel below them runs long
+              once the model has written its profile, and burying the totals
+              under it meant nobody scrolled far enough to find them. */}
           {!showingCustom && (
             <BuildingSummary
               building={building}
@@ -392,6 +324,41 @@ export default function App() {
               }`}
             />
           )}
+
+          {showingCustom && selection?.kind === 'ifc' ? (
+            <IfcPartPanel
+              key={selection.key}
+              selection={selection}
+              element={loadedIfc?.elements.get(Number(selection.key))}
+              modelName={custom?.name ?? 'model'}
+              currency={currency}
+            />
+          ) : showingCustom && selection?.kind === 'mesh' ? (
+            <UploadedPartPanel selection={selection} modelName={custom?.name ?? 'model'} />
+          ) : selectedElementQ ? (
+            <PartPanel
+              key={selectedElementQ.element.id}
+              building={building}
+              elementQ={selectedElementQ}
+              buildingCarbonKg={totals.carbonKg}
+              currency={currency}
+            />
+          ) : showingCustom ? (
+            <Empty
+              title="Click an element"
+              body={
+                custom?.kind === 'ifc'
+                  ? `This IFC model names ${loadedIfc?.materialNames.length ?? 0} materials. Click a wall, slab or roof to see what it was specified with.`
+                  : 'glTF models carry visual materials only, so the construction material is inferred from the part and material names in the file.'
+              }
+            />
+          ) : (
+            <Empty
+              title="Click any element"
+              body="See what it is made of, how much carbon and cost it carries, and which lower-impact materials could take its place."
+            />
+          )}
+
         </aside>
       </main>
     </div>
