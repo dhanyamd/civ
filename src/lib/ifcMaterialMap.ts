@@ -44,6 +44,47 @@ const RULES: Rule[] = [
     reason: 'A colour, not a material — the model describes how it looks, not what it is',
   },
 
+  /* ---- low-carbon variants, before the conventional twin they resemble ----
+   * A model that specifies GGBS concrete or EAF steel has made the choice this
+   * tool exists to encourage. Falling back to the conventional material would
+   * report the high-carbon figure and quietly erase that decision.           */
+  { test: /\beaf\b.*(rebar|reinforc)|(rebar|reinforc).*\beaf\b/i, materialId: 'rebar-eaf' },
+  { test: /\beaf\b|electric\s*arc/i, materialId: 'steel-section-eaf' },
+  { test: /(reclaimed|salvaged|re-?used)\s*(structural\s*)?steel|steel.*(reclaimed|salvaged)/i, materialId: 'steel-reused' },
+  { test: /hydrogen.*steel|green\s*steel|salcos|\bh2\b.*steel/i, materialId: 'steel-green-h2' },
+  { test: /basalt/i, materialId: 'basalt-rebar' },
+  { test: /50\s*%?\s*ggbs/i, materialId: 'concrete-c3240-ggbs50' },
+  { test: /\bggbs\b|ground\s*granulated|slag\s*cement\s*concrete/i, materialId: 'concrete-c3240-ggbs30' },
+  { test: /\blc3\b|limestone\s*calcined/i, materialId: 'concrete-limestone-calcined' },
+  { test: /geopolymer|alkali[\s-]*activated/i, materialId: 'concrete-geopolymer' },
+  { test: /co2[\s-]*cured|carbon[\s-]*cured/i, materialId: 'concrete-carbon-cured' },
+  { test: /recycled\s*aggregate/i, materialId: 'concrete-recycled-aggregate' },
+  { test: /recycled\s*alumini?um|alumini?um.*recycled/i, materialId: 'aluminium-recycled' },
+  { test: /cullet/i, materialId: 'glass-igu-recycled' },
+  { test: /glue[\s-]*laminated|glulam/i, materialId: 'glulam' },
+  { test: /scrimber/i, materialId: 'bamboo-scrimber' },
+  { test: /laminated\s*bamboo|bamboo\s*lumber/i, materialId: 'bamboo-laminated' },
+  { test: /(timber|wood)[\s-]*rainscreen|rainscreen.*(timber|wood)|thermally\s*modified/i, materialId: 'timber-rainscreen' },
+
+  /* ---- products that a broader family rule would otherwise capture ---- */
+  { test: /phosphogypsum/i, materialId: 'phosphogypsum-panel' },
+  { test: /plasterboard|drywall/i, materialId: 'plasterboard' },
+  { test: /sheep\s*wool/i, materialId: 'sheep-wool-insulation' },
+  { test: /wood\s*fib(re|er)|holzfaser/i, materialId: 'wood-fibre-board' },
+  { test: /hcfc/i, materialId: 'pu-insulation-hcfc' },
+  { test: /polyurethane|\bpir\b|\bpur\b|\bpu\s*insulation\b|pentane/i, materialId: 'pu-insulation-pentane' },
+  { test: /expanded\s*cork|cork\s*(board|insulation)/i, materialId: 'cork-board' },
+  { test: /mycelium/i, materialId: 'mycelium-composite' },
+  { test: /\bstraw\b/i, materialId: 'straw-panel' },
+  { test: /green\s*roof|sedum/i, materialId: 'green-roof-substrate' },
+  { test: /\bcseb\b|earth\s*block/i, materialId: 'ceb' },
+  { test: /glass\s*reinforced\s*concrete|\bgrc\b|\bgfrc\b/i, materialId: 'grc-panel' },
+  { test: /honeycomb/i, materialId: 'honeycomb-brick' },
+  { test: /cement\s*mortar/i, materialId: 'cement-mortar' },
+  { test: /terrazzo.*in[\s-]*situ|in[\s-]*situ.*terrazzo/i, materialId: 'terrazzo-insitu' },
+  { test: /(polished\s*stone|stone\s*cladding)/i, materialId: 'polished-stone-cladding' },
+  { test: /stone\s*(floor\s*)?tile/i, materialId: 'stone-floor-tile' },
+
   /* ------------------------------------------------------------------
    * Specific products, ahead of every generic family rule below.
    *
@@ -85,11 +126,11 @@ const RULES: Rule[] = [
   { test: /(portland\s*)?slag\s*cement\s*stabili[sz]ed|psc\s*soil\s*block/i, materialId: 'psc-soil-block' },
   { test: /mud\s*plaster|earth\s*plaster|clay\s*plaster/i, materialId: 'mud-plaster' },
   { test: /lime\s*mortar/i, materialId: 'lime-mortar' },
-  { test: /cement\s*(based\s*)?plaster|cement\s*render/i, materialId: 'cement-plaster' },
+  { test: /cement[\s-]*(based[\s-]*)?plaster|cement[\s-]*render/i, materialId: 'cement-plaster' },
   { test: /\bcopper\b|kupfer/i, materialId: 'copper-sheet' },
   { test: /polyurethane|\bpir\b|\bpur\b/i, materialId: 'pu-insulation-pentane' },
   { test: /glass\s*wool|glasswool/i, materialId: 'glass-wool' },
-  { test: /plywood|\bply\b|\bosb\b|oriented\s*strand/i, materialId: 'plywood' },
+  { test: /plywood|\bosb\b|oriented\s*strand/i, materialId: 'plywood' },
   { test: /particle\s*board|chipboard|\bmdf\b|medium\s*density\s*fib(re|er)board/i, materialId: 'particle-board' },
   { test: /fly\s*ash\s*(brick|block)/i, materialId: 'falg-block' },
   { test: /ceramic.*tile|tile.*ceramic|porcelain.*tile/i, materialId: 'ceramic-tile-glazed' },

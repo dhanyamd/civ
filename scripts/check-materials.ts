@@ -9,6 +9,7 @@
  * Run with: npm run check:materials
  */
 import { matchIfcMaterial } from '@/lib/ifcMaterialMap';
+import { MATERIALS } from '@/data/materials';
 import { CASES } from './material-map-cases.mjs';
 
 let pass = 0;
@@ -21,9 +22,33 @@ for (const [name, want] of CASES as [string, string][]) {
   else failures.push(`  ${name.padEnd(36)} -> ${got.padEnd(30)} expected ${want}`);
 }
 
-console.log(`material mapping: ${pass}/${CASES.length} pass`);
+console.log(`material mapping: ${pass}/${CASES.length} cases pass`);
 if (failures.length) {
-  console.log('\nFAILURES:');
+  console.log('\nCASE FAILURES:');
   for (const f of failures) console.log(f);
-  process.exit(1);
 }
+
+/**
+ * Second pass: every material's own name must resolve back to itself.
+ *
+ * This is what catches a new rule quietly capturing an older material — the
+ * failure that reported AAC as dense block, and every low-carbon variant as
+ * its conventional twin.
+ */
+const selfFailures: string[] = [];
+let selfOk = 0;
+for (const m of MATERIALS) {
+  for (const label of [m.name, m.short]) {
+    const r = matchIfcMaterial(label);
+    const got = r.spec?.id ?? (r.matched ? 'NONE' : 'UNMATCHED');
+    if (got === m.id) selfOk++;
+    else selfFailures.push(`  ${m.id.padEnd(30)} "${label}" -> ${got}`);
+  }
+}
+console.log(`self-consistency: ${selfOk}/${MATERIALS.length * 2} labels resolve to themselves`);
+if (selfFailures.length) {
+  console.log('\nSELF-CONSISTENCY FAILURES:');
+  for (const f of selfFailures) console.log(f);
+}
+
+if (failures.length || selfFailures.length) process.exit(1);

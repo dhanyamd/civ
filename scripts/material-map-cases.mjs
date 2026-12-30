@@ -23,7 +23,7 @@ export const CASES = [
   ['Concrete with fly ash','concrete-flyash30'], ['Precast Concrete Panel','precast-concrete-panel'],
   ['Hollow Core Slab','precast-concrete-panel'], ['Shotcrete','shotcrete'],
   ['GRC Panel','grc-panel'], ['Ferrocement','ferrocement-panel'],
-  ['Sand-cement screed','screed-sand-cement'], ['Cement Mortar','screed-sand-cement'],
+  ['Sand-cement screed','screed-sand-cement'], ['Cement Mortar','cement-mortar'],
   ['Grout','screed-sand-cement'], ['White Portland Cement','screed-sand-cement'],
   // masonry
   ['Brick, Common','brick-common'], ['Red Clay Brick','brick-common'], ['Ziegel','brick-common'],
