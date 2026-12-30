@@ -1,6 +1,11 @@
 import { material } from '@/data/materials';
 import { SWAP_GROUPS, type SwapGroup } from '@/data/swapRules';
-import { distanceFor, transportCarbonKg, type DistanceOverrides, type TransportMode } from '@/data/transport';
+import {
+  distanceFor,
+  transportCarbonKg,
+  type DistanceOverrides,
+  type TransportMode,
+} from '@/data/transport';
 import {
   DEMOLITION_PER_KG,
   DISPOSAL_DISTANCE_KM,
@@ -106,6 +111,7 @@ export function substitutionsFor(
    * geopolymer have no EPD yet, which is itself worth seeing.
    */
   epdOnly = true,
+  scenario?: Scenario,
 ): SubstitutionWithSizing[] {
   const element = elementQ.element;
   const part = element.composition.find((p) => p.materialId === currentMaterialId);
@@ -131,7 +137,20 @@ export function substitutionsFor(
       const carbonDeltaKg = carbonKg - currentQ.carbonKg;
       const costDeltaUsd = costUsd - currentQ.costUsd;
 
+      const candidate: MaterialQuantity = {
+        material: to,
+        volumeM3,
+        massKg,
+        carbonKg,
+        biogenicKg: massKg * (to.biogenicPerKg ?? 0),
+        costUsd,
+      };
+      const wholeLifeKg = scenario ? wholeLifeCarbonKg(candidate, scenario) : carbonKg;
+      const currentWholeLifeKg = scenario ? wholeLifeCarbonKg(currentQ, scenario) : currentQ.carbonKg;
+
       return {
+        wholeLifeKg,
+        wholeLifeDeltaKg: wholeLifeKg - currentWholeLifeKg,
         id,
         material: to,
         replacesId: currentMaterialId,
@@ -147,11 +166,53 @@ export function substitutionsFor(
         buildingSharePct: buildingCarbonKg > 0 ? (-carbonDeltaKg / buildingCarbonKg) * 100 : 0,
       };
     })
-    .sort((a, b) => a.carbonDeltaKg - b.carbonDeltaKg);
+    // Ranked on whole life when a scenario is supplied, so the order matches
+    // the figures the totals panel is reporting.
+    .sort((a, b) =>
+      scenario ? a.wholeLifeDeltaKg - b.wholeLifeDeltaKg : a.carbonDeltaKg - b.carbonDeltaKg,
+    );
 }
 
 /** Kept as a named alias because the components import it by this name. */
 export type SubstitutionWithSizing = Substitution;
+
+/**
+ * The project assumptions that turn a material into a whole-life figure.
+ *
+ * Held in one place because the same scenario has to drive both the totals
+ * panel and the substitution ranking. Ranking swaps on A1–A3 while reporting
+ * whole-life totals would mean recommending against the very numbers shown.
+ */
+export interface Scenario {
+  mode: TransportMode;
+  distanceOverride: number | null;
+  studyPeriodYears: number;
+  emptyReturn: boolean;
+  familyDistances?: DistanceOverrides;
+  routes?: RouteOverrides;
+}
+
+/**
+ * A1–A3 + A4 + A5 + B4 + C for one material, under one scenario.
+ *
+ * This is what separates a swap that looks good at the factory gate from one
+ * that is still good sixty years later: CLT's biogenic credit flatters its
+ * A1–A3, and landfilling it hands that carbon straight back at C.
+ */
+export function wholeLifeCarbonKg(m: MaterialQuantity, s: Scenario): number {
+  const deliveryKm = distanceFor(m.material.family, s.distanceOverride, s.familyDistances);
+  const a4 = transportCarbonKg(m.massKg, deliveryKm, s.mode, s.emptyReturn);
+  const bc = lifecycleTotals(
+    [{ materials: [m] }],
+    s.mode,
+    s.distanceOverride,
+    s.studyPeriodYears,
+    s.emptyReturn,
+    s.familyDistances,
+    s.routes,
+  );
+  return m.carbonKg + a4 + bc.constructionWasteKg + bc.replacementKg + bc.endOfLifeKg;
+}
 
 /**
  * Anything carrying material quantities — a scheduled element from a

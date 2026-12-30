@@ -1,9 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Recycle } from 'lucide-react';
-import { lifecycleTotals, transportTotals, type CostedItem } from '@/lib/quantities';
+import { lifecycleTotals, transportTotals, type CostedItem, type Scenario } from '@/lib/quantities';
 import {
   TRANSPORT_MODES,
-  DEFAULT_MODE,
   DEFAULT_DISTANCE_KM,
   EMPTY_RETURN_UPLIFT,
   emptyReturnApplies,
@@ -13,7 +12,6 @@ import {
 import { FAMILY_LABEL, type MaterialFamily } from '@/types/studio';
 import {
   EOL_ROUTE_LABEL,
-  REFERENCE_STUDY_PERIOD_YEARS,
   eolRoute,
   type EolRoute,
   type RouteOverrides,
@@ -27,6 +25,8 @@ interface Props {
   productCarbonKg: number;
   /** biogenic carbon stored at A1–A3, negative */
   biogenicKg: number;
+  scenario: Scenario;
+  onScenarioChange: (next: Scenario) => void;
   /** caveat shown when the quantities came out of an IFC file */
   sourceNote?: string;
   /** material names in the file that no mapping rule covers */
@@ -45,15 +45,20 @@ export function LifecycleSummary({
   elements,
   productCarbonKg,
   biogenicKg,
+  scenario,
+  onScenarioChange,
   sourceNote,
   unmatchedNames,
 }: Props) {
-  const [mode, setMode] = useState<TransportMode>(DEFAULT_MODE);
   const [override, setOverride] = useState('');
-  const [years, setYears] = useState(REFERENCE_STUDY_PERIOD_YEARS);
-  const [emptyReturn, setEmptyReturn] = useState(false);
-  const [familyDistances, setFamilyDistances] = useState<DistanceOverrides>({});
-  const [routes, setRoutes] = useState<RouteOverrides>({});
+  const { mode, studyPeriodYears: years, emptyReturn, familyDistances = {}, routes = {} } = scenario;
+  const patch = (next: Partial<Scenario>) => onScenarioChange({ ...scenario, ...next });
+  const setMode = (m: TransportMode) => patch({ mode: m });
+  const setYears = (y: number) => patch({ studyPeriodYears: y });
+  const setEmptyReturn = (v: boolean) => patch({ emptyReturn: v });
+  const setFamilyDistances = (fn: (d: DistanceOverrides) => DistanceOverrides) =>
+    patch({ familyDistances: fn(familyDistances) });
+  const setRoutes = (fn: (r: RouteOverrides) => RouteOverrides) => patch({ routes: fn(routes) });
 
   // Only the families this model actually contains, so the editor stays the
   // size of the building rather than the size of the dataset.
@@ -68,6 +73,10 @@ export function LifecycleSummary({
   const validDistance =
     distanceOverride == null || (Number.isFinite(distanceOverride) && distanceOverride >= 0);
   const distance = validDistance ? distanceOverride : null;
+  useEffect(() => {
+    if (distance !== scenario.distanceOverride) patch({ distanceOverride: distance });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [distance]);
 
   const a4 = useMemo(
     () => transportTotals(elements, productCarbonKg, mode, distance, emptyReturn, familyDistances),

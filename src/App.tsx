@@ -9,7 +9,9 @@ import { LifecycleSummary } from '@/components/studio/LifecycleSummary';
 import { BUILDINGS, DEFAULT_BUILDING_ID } from '@/data/library';
 import { DATA_VINTAGE, ICMD_COVERAGE, INDIA_COST_COVERAGE, MATERIAL_COUNT, applyRegion, type CarbonRegion } from '@/data/materials';
 import { clearInsightCache } from '@/hooks/useInsight';
-import { quantifyBuilding } from '@/lib/quantities';
+import { quantifyBuilding, type Scenario } from '@/lib/quantities';
+import { DEFAULT_MODE } from '@/data/transport';
+import { REFERENCE_STUDY_PERIOD_YEARS } from '@/data/lifecycle';
 import { rollupIfc } from '@/lib/ifcQuantities';
 import { fetchAiStatus } from '@/lib/insightClient';
 import { CURRENCIES, type CurrencyCode } from '@/lib/format';
@@ -34,6 +36,14 @@ export default function App() {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [aiReady, setAiReady] = useState<boolean | null>(null);
   const [loadedIfc, setLoadedIfc] = useState<LoadedIfc | null>(null);
+  // One scenario, shared: the totals panel and the substitution ranking must
+  // answer to the same assumptions or they contradict each other.
+  const [scenario, setScenario] = useState<Scenario>({
+    mode: DEFAULT_MODE,
+    distanceOverride: null,
+    studyPeriodYears: REFERENCE_STUDY_PERIOD_YEARS,
+    emptyReturn: false,
+  });
   const objectUrlRef = useRef<string | null>(null);
 
   const building: BuildingModel =
@@ -304,6 +314,8 @@ export default function App() {
               elements={ifcRollup.items}
               productCarbonKg={ifcRollup.productCarbonKg}
               biogenicKg={ifcRollup.biogenicKg}
+              scenario={scenario}
+              onScenarioChange={setScenario}
               sourceNote={`Measured from the file: ${ifcRollup.elementsCosted} of ${ifcRollup.elementsTotal} elements carry both a usable volume and a material this dataset recognises.${
                 ifcRollup.elementsWithoutVolume
                   ? ` ${ifcRollup.elementsWithoutVolume} had geometry too open to measure honestly.`
@@ -342,6 +354,7 @@ export default function App() {
               elementQ={selectedElementQ}
               buildingCarbonKg={totals.carbonKg}
               currency={currency}
+              scenario={scenario}
             />
           ) : showingCustom ? (
             <Empty

@@ -279,6 +279,10 @@ export interface Substitution {
   costDeltaPct: number;
   /** saving as a share of whole-building carbon, 0–1 */
   buildingSharePct: number;
+  /** A1–A3 + A4 + A5 + B4 + C under the current scenario */
+  wholeLifeKg: number;
+  /** change in whole-life carbon against the material being replaced */
+  wholeLifeDeltaKg: number;
 }
 
 /* ---------- AI payloads ---------- */

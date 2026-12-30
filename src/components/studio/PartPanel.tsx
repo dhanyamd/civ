@@ -4,6 +4,7 @@ import { MaterialDetails } from '@/components/studio/MaterialDetails';
 import { MaterialOptimise } from '@/components/studio/MaterialOptimise';
 import { EvidencedSubstitutions } from '@/components/studio/EvidencedSubstitutions';
 import { carbon, mass, money, share, volume, type CurrencyCode } from '@/lib/format';
+import type { Scenario } from '@/lib/quantities';
 import { ROLE_LABEL, type BuildingModel, type ElementQuantity } from '@/types/studio';
 import type { InsightContext } from '@/lib/insightClient';
 
@@ -14,6 +15,8 @@ interface Props {
   elementQ: ElementQuantity;
   buildingCarbonKg: number;
   currency: CurrencyCode;
+  /** the project assumptions the substitution ranking answers to */
+  scenario: Scenario;
 }
 
 export function PartPanel({
@@ -21,6 +24,7 @@ export function PartPanel({
   elementQ,
   buildingCarbonKg,
   currency,
+  scenario,
 }: Props) {
   const element = elementQ.element;
   const [tab, setTab] = useState<Tab>('details');
@@ -145,6 +149,7 @@ export function PartPanel({
               currentMaterialId={current.material.id}
               buildingCarbonKg={buildingCarbonKg}
               currency={currency}
+              scenario={scenario}
             />
             <MaterialOptimise currentName={current.material.short} context={context} />
           </div>

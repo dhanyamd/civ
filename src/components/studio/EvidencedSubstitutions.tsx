@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { BadgeCheck, CircleDashed } from 'lucide-react';
-import { substitutionsFor } from '@/lib/quantities';
+import { substitutionsFor, type Scenario } from '@/lib/quantities';
 import { carbonDelta, moneyDelta, type CurrencyCode } from '@/lib/format';
 import type { ElementQuantity } from '@/types/studio';
 
@@ -9,6 +9,7 @@ interface Props {
   currentMaterialId: string;
   buildingCarbonKg: number;
   currency: CurrencyCode;
+  scenario: Scenario;
 }
 
 /**
@@ -27,16 +28,17 @@ export function EvidencedSubstitutions({
   currentMaterialId,
   buildingCarbonKg,
   currency,
+  scenario,
 }: Props) {
   const [epdOnly, setEpdOnly] = useState(true);
 
   const evidenced = useMemo(
-    () => substitutionsFor(elementQ, currentMaterialId, buildingCarbonKg, true),
-    [elementQ, currentMaterialId, buildingCarbonKg],
+    () => substitutionsFor(elementQ, currentMaterialId, buildingCarbonKg, true, scenario),
+    [elementQ, currentMaterialId, buildingCarbonKg, scenario],
   );
   const everything = useMemo(
-    () => substitutionsFor(elementQ, currentMaterialId, buildingCarbonKg, false),
-    [elementQ, currentMaterialId, buildingCarbonKg],
+    () => substitutionsFor(elementQ, currentMaterialId, buildingCarbonKg, false, scenario),
+    [elementQ, currentMaterialId, buildingCarbonKg, scenario],
   );
 
   const shown = epdOnly ? evidenced : everything;
@@ -85,10 +87,13 @@ export function EvidencedSubstitutions({
             <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
               <span
                 className={`text-sm font-bold ${
-                  option.carbonDeltaKg < 0 ? 'text-emerald-700' : 'text-stone-700'
+                  option.wholeLifeDeltaKg < 0 ? 'text-emerald-700' : 'text-stone-700'
                 }`}
               >
-                {carbonDelta(option.carbonDeltaKg)}
+                {carbonDelta(option.wholeLifeDeltaKg)}
+              </span>
+              <span className="text-[10px] text-stone-500">
+                A1–A3 {carbonDelta(option.carbonDeltaKg)}
               </span>
               <span className="text-xs text-stone-500">
                 {moneyDelta(option.costDeltaUsd, currency)}
@@ -111,8 +116,10 @@ export function EvidencedSubstitutions({
       )}
 
       <p className="text-xs leading-relaxed text-stone-500">
-        Compared at the same volume this element already occupies. Figures come from the dataset,
-        not from the model.
+        Whole-life carbon — A1–A3, delivery, site waste, replacement and end of life — under the
+        scenario set in the panel above, compared at the same volume this element already occupies.
+        The A1–A3 figure is shown beneath each one: where the two disagree, the difference is the
+        supply chain and the disposal route, not the material.
       </p>
     </section>
   );
