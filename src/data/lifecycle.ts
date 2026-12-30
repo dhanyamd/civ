@@ -172,3 +172,64 @@ export function biogenicReleasePerKg(spec: MaterialSpec): number {
   if (stored >= 0) return 0;
   return eolRoute(spec) === 'reused' ? 0 : -stored;
 }
+
+/* ---------------------------------------------------------------------------
+ * Module A5 — the construction site
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Material wastage on site, as a fraction of the quantity installed.
+ *
+ * Ordering is never exact. Offcuts, breakages, over-supply and damaged stock
+ * all mean more material is bought than ends up in the building, and the
+ * carbon of that surplus is real. RICS publishes default rates and they vary
+ * by an order of magnitude: a steel frame is cut to length in a factory and
+ * wastes 1%, while plasterboard is cut on site and wastes 10%.
+ *
+ * Rates follow the RICS Whole Life Carbon Assessment defaults, which draw on
+ * WRAP's Net Waste Tool. They are scenario figures like everything in B and C,
+ * not a property of the material.
+ */
+const WASTAGE_BY_FAMILY: Record<MaterialFamily, number> = {
+  steel: 0.01,
+  concrete: 0.05,
+  masonry: 0.08,
+  earth: 0.05,
+  stone: 0.08,
+  timber: 0.05,
+  bamboo: 0.05,
+  glass: 0.03,
+  metal: 0.03,
+  insulation: 0.08,
+  membrane: 0.05,
+  finish: 0.1,
+};
+
+/** Products RICS rates separately from their family. */
+const WASTAGE_OVERRIDE: Record<string, number> = {
+  // Cut and bent to a schedule, but still wasted at 5% per RICS
+  'rebar-virgin': 0.05,
+  'rebar-eaf': 0.05,
+  'basalt-rebar': 0.05,
+  // Cast in a factory to exact dimensions
+  'precast-concrete-panel': 0.01,
+  'grc-panel': 0.01,
+  // Sprayed concrete rebounds off the face
+  shotcrete: 0.1,
+  // Boards cut on site around every opening
+  plasterboard: 0.1,
+  'gypsum-panel': 0.1,
+  'phosphogypsum-panel': 0.1,
+};
+
+export function wastageRate(spec: MaterialSpec): number {
+  return WASTAGE_OVERRIDE[spec.id] ?? WASTAGE_BY_FAMILY[spec.family];
+}
+
+/**
+ * A5a — site activities such as plant, temporary works and site energy — is
+ * not included. It scales with construction value or floor area rather than
+ * with the materials, and an IFC file supplies neither, so reporting a figure
+ * for it would mean inventing the input it depends on.
+ */
+export const A5_EXCLUDES_SITE_ACTIVITIES = true;

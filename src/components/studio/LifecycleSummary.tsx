@@ -54,10 +54,12 @@ export function LifecycleSummary({
 
   if (!elements.length) return null;
 
-  const total = productCarbonKg + a4.carbonKg + bc.replacementKg + bc.endOfLifeKg;
+  const total =
+    productCarbonKg + a4.carbonKg + bc.constructionWasteKg + bc.replacementKg + bc.endOfLifeKg;
   const rows = [
     { code: 'A1–A3', label: 'Product', value: productCarbonKg, firm: true },
     { code: 'A4', label: 'Transport to site', value: a4.carbonKg, firm: false },
+    { code: 'A5', label: 'Construction waste', value: bc.constructionWasteKg, firm: false },
     { code: 'B4', label: `Replacement over ${years} yr`, value: bc.replacementKg, firm: false },
     { code: 'C1', label: 'Demolition', value: bc.demolitionKg, firm: false },
     { code: 'C2', label: 'Transport to disposal', value: bc.disposalTransportKg, firm: false },
@@ -205,8 +207,11 @@ export function LifecycleSummary({
         A1–A3 is measured and published. Everything below it is a scenario under EN 15978 —
         replacement counts come from typical service lives ({bc.replacedItems} item
         {bc.replacedItems === 1 ? '' : 's'} replaced at least once in {years} years), and disposal
-        routes are assumed by material. Structure normally outlasts the study period, so B4 falls
-        on the envelope and the linings rather than the frame.
+        routes are assumed by material. A5 is site wastage at the RICS default rates — 1% for a
+        factory-cut steel frame, 10% for plasterboard cut around openings — and excludes site
+        plant and temporary works, which scale with construction value rather than with materials.
+        Structure normally outlasts the study period, so B4 falls on the envelope and the linings
+        rather than the frame.
       </p>
     </section>
   );

@@ -8,6 +8,7 @@ import {
   biogenicReleasePerKg,
   eolRoute,
   replacementCount,
+  wastageRate,
 } from '@/data/lifecycle';
 import type {
   BimElement,
@@ -161,6 +162,8 @@ export interface CostedItem {
 }
 
 export interface LifecycleTotals {
+  /** A5 construction waste: material bought, never installed, then disposed of */
+  constructionWasteKg: number;
   /** B4 replacement: new material produced and delivered over the study period */
   replacementKg: number;
   /** C1 deconstruction and demolition */
@@ -191,6 +194,7 @@ export function lifecycleTotals(
   studyPeriodYears: number,
   emptyReturn = false,
 ): LifecycleTotals {
+  let constructionWasteKg = 0;
   let replacementKg = 0;
   let demolitionKg = 0;
   let disposalTransportKg = 0;
@@ -211,13 +215,25 @@ export function lifecycleTotals(
       disposalKg += m.massKg * perKgDisposal;
       biogenicReleaseKg += m.massKg * biogenicReleasePerKg(spec);
 
+      // A5: the surplus is produced and delivered like the rest, then thrown
+      // away without ever being installed, so it never incurs demolition.
+      const wasteMassKg = m.massKg * wastageRate(spec);
+      const wasteCycleKg =
+        wasteMassKg * spec.carbonPerKg +
+        transportCarbonKg(wasteMassKg, deliveryKm, mode, emptyReturn) +
+        transportCarbonKg(wasteMassKg, DISPOSAL_DISTANCE_KM, mode, emptyReturn) +
+        wasteMassKg * perKgDisposal;
+      constructionWasteKg += wasteCycleKg;
+
       const replacements = replacementCount(spec, studyPeriodYears);
       if (replacements === 0) continue;
       replacedItems += 1;
 
       // Each replacement repeats production, delivery, and the removal and
       // disposal of the component it displaces.
+      // A replacement is bought and fitted like the original, wastage included.
       const perCycle =
+        wasteCycleKg +
         m.massKg * spec.carbonPerKg +
         transportCarbonKg(m.massKg, deliveryKm, mode, emptyReturn) +
         m.massKg * DEMOLITION_PER_KG +
@@ -230,6 +246,7 @@ export function lifecycleTotals(
   }
 
   return {
+    constructionWasteKg,
     replacementKg,
     demolitionKg,
     disposalTransportKg,
