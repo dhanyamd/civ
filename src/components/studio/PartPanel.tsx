@@ -5,6 +5,8 @@ import { MaterialOptimise } from '@/components/studio/MaterialOptimise';
 import { EvidencedSubstitutions } from '@/components/studio/EvidencedSubstitutions';
 import { carbon, mass, money, share, volume, type CurrencyCode } from '@/lib/format';
 import type { Scenario } from '@/lib/quantities';
+import { TRANSPORT_MODES, distanceFor } from '@/data/transport';
+import { EOL_ROUTE_LABEL, eolRoute } from '@/data/lifecycle';
 import { ROLE_LABEL, type BuildingModel, type ElementQuantity } from '@/types/studio';
 import type { InsightContext } from '@/lib/insightClient';
 
@@ -62,6 +64,12 @@ export function PartPanel({
     span: element.span,
     exposure: element.exposure,
     building: building.aiContext,
+    lifecycle: {
+      mode: TRANSPORT_MODES[scenario.mode].label,
+      distanceKm: distanceFor(current.material.family, scenario.distanceOverride, scenario.familyDistances),
+      studyPeriodYears: scenario.studyPeriodYears,
+      endOfLife: EOL_ROUTE_LABEL[eolRoute(current.material, scenario.routes)],
+    },
   };
 
   return (

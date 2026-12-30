@@ -5,6 +5,9 @@ import { MaterialOptimise } from '@/components/studio/MaterialOptimise';
 import { matchIfcMaterial, roleFromIfcType } from '@/lib/ifcMaterialMap';
 import { MATERIALS, maybeMaterial } from '@/data/materials';
 import { classifyMaterialName, type MaterialClassification } from '@/lib/insightClient';
+import type { Scenario } from '@/lib/quantities';
+import { TRANSPORT_MODES, distanceFor } from '@/data/transport';
+import { EOL_ROUTE_LABEL, eolRoute } from '@/data/lifecycle';
 import { volume } from '@/lib/format';
 import type { CurrencyCode } from '@/lib/format';
 import { ROLE_LABEL, type MaterialQuantity, type ViewerSelection } from '@/types/studio';
@@ -18,6 +21,8 @@ interface Props {
   element: IfcElement | undefined;
   modelName: string;
   currency: CurrencyCode;
+  /** the project assumptions, so the model advises on the same basis as the figures */
+  scenario: Scenario;
 }
 
 /**
@@ -27,7 +32,9 @@ interface Props {
  * engineer wrote into the file. The panel shows that raw string next to the
  * dataset entry it matched, so the mapping is auditable rather than magic.
  */
-export function IfcPartPanel({ selection, element, modelName, currency }: Props) {
+export function IfcPartPanel({ selection, element, modelName, currency,
+  scenario,
+}: Props) {
   const [tab, setTab] = useState<Tab>('details');
   const [visited, setVisited] = useState<Set<Tab>>(() => new Set<Tab>(['details']));
   const [chosen, setChosen] = useState(0);
@@ -88,6 +95,16 @@ export function IfcPartPanel({ selection, element, modelName, currency }: Props)
         role: ROLE_LABEL[role],
         elementName: element?.name ?? selection.label,
         quantities: { volumeM3: quantity.volumeM3, massKg: quantity.massKg },
+        lifecycle: {
+          mode: TRANSPORT_MODES[scenario.mode].label,
+          distanceKm: distanceFor(
+            quantity.material.family,
+            scenario.distanceOverride,
+            scenario.familyDistances,
+          ),
+          studyPeriodYears: scenario.studyPeriodYears,
+          endOfLife: EOL_ROUTE_LABEL[eolRoute(quantity.material, scenario.routes)],
+        },
         building: `An element of a real IFC building model, "${modelName}". IFC entity type ${element?.ifcType || 'unknown'}. The material was specified by whoever authored the model as "${current?.ifcName}".`,
       }
     : null;

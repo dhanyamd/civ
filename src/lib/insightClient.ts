@@ -13,6 +13,16 @@ export interface InsightContext {
   span?: string;
   exposure?: string;
   building?: string;
+  /**
+   * The project's own assumptions, so the model's advice answers to the same
+   * scenario as the figures printed next to it rather than to A1–A3 alone.
+   */
+  lifecycle?: {
+    mode: string;
+    distanceKm: number;
+    studyPeriodYears: number;
+    endOfLife: string;
+  };
 }
 
 const GENERIC_ERROR = 'The AI service did not respond. Please retry.';

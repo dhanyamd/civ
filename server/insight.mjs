@@ -110,6 +110,12 @@ function describeElement(p) {
   if (p.span) bits.push(`Governing span: ${p.span}`);
   if (p.exposure) bits.push(`Exposure: ${p.exposure}`);
   if (p.building) bits.push(`Building context: ${p.building}`);
+  const lc = p.lifecycle;
+  if (lc) {
+    bits.push(
+      `Project scenario: delivered ${lc.distanceKm} km by ${lc.mode}; assessed over ${lc.studyPeriodYears} years; this material's end-of-life route is ${lc.endOfLife}.`,
+    );
+  }
   return bits.join('\n');
 }
 
@@ -180,7 +186,8 @@ Propose 4 to 6 lower-impact materials that could replace the current material in
 
 Rules for this list:
 - Every option must be able to do this element's actual job. Do not offer a non-structural material for a structural element, or an unprotected combustible where fire resistance governs.
-- Order them best first.
+- Order them best first on WHOLE-LIFE carbon under the project scenario above, not on the factory-gate figure alone. A material with a low product-stage figure can lose its advantage once delivery, replacement over the study period and its end-of-life route are counted — timber's stored carbon returns to atmosphere unless the route is reuse.
+- If an option only wins under a different scenario — a shorter haul, a longer service life, a commitment to reuse — say so in "caution" rather than silently assuming it.
 - Give your honest best estimate of the carbon and cost change as percentages. If an option is more expensive, say so with a positive number.
 - Say in "caution" what would most likely stop it being used here.
 

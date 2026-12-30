@@ -344,6 +344,7 @@ export default function App() {
               element={loadedIfc?.elements.get(Number(selection.key))}
               modelName={custom?.name ?? 'model'}
               currency={currency}
+              scenario={scenario}
             />
           ) : showingCustom && selection?.kind === 'mesh' ? (
             <UploadedPartPanel selection={selection} modelName={custom?.name ?? 'model'} />
