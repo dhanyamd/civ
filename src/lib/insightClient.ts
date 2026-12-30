@@ -17,7 +17,11 @@ export interface InsightContext {
 
 const GENERIC_ERROR = 'The AI service did not respond. Please retry.';
 
-async function post(kind: 'profile' | 'review', payload: object, signal: AbortSignal): Promise<unknown> {
+async function post(
+  kind: 'profile' | 'review' | 'classify',
+  payload: object,
+  signal: AbortSignal,
+): Promise<unknown> {
   let res: Response;
   try {
     res = await fetch('/api/insight', {
@@ -80,4 +84,32 @@ export async function fetchAiStatus(): Promise<{ aiConfigured: boolean; model?: 
   } catch {
     return { aiConfigured: false };
   }
+}
+
+export interface MaterialClassification {
+  isMaterial: boolean;
+  carbonBearing: boolean;
+  nearestMaterialId: string;
+  confidence: 'high' | 'medium' | 'low';
+  reasoning: string;
+}
+
+/**
+ * Triage an IFC material name the rules could not place.
+ *
+ * The model is asked what the name denotes, never what its carbon factor is:
+ * any figure still comes from the dataset entry it points at, so the answer
+ * stays reproducible and traceable.
+ */
+export async function classifyMaterialName(
+  ifcName: string,
+  role: string,
+  candidates: string[],
+  signal: AbortSignal,
+): Promise<MaterialClassification> {
+  const body = await post('classify', { material: ifcName, role, candidates }, signal);
+  if (typeof body !== 'object' || body === null || !('confidence' in body)) {
+    throw new Error('The AI answer came back incomplete. Please retry.');
+  }
+  return body as MaterialClassification;
 }

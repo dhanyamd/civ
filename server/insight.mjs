@@ -118,6 +118,20 @@ const PROFILE_SHAPE = `{
   "disadvantages": [string]                // 4-5 items: environmental, health and practical downsides. One full sentence each.
 }`;
 
+/**
+ * Material triage. Deliberately gated in the order a person would ask:
+ * is it a material at all, does it carry embodied carbon, and only then what
+ * is it nearest to. The model never supplies a number — the figure comes from
+ * whichever dataset entry it points at, so the answer stays reproducible.
+ */
+const CLASSIFY_SHAPE = `{
+  "isMaterial": boolean,                   // false for placeholders ("Default New Material"), colours ("light pink"), layer names, modelling aids
+  "carbonBearing": boolean,                // false for paint films, air gaps, site fill and other things with no meaningful embodied carbon in a building take-off
+  "nearestMaterialId": string,             // the id from the supplied list this name most likely denotes, or "" if genuinely unclear
+  "confidence": "high" | "medium" | "low",
+  "reasoning": string                      // one sentence, plain, saying what you think the name denotes and why
+}`;
+
 const REVIEW_SHAPE = `{
   "options": [
     {
@@ -133,6 +147,25 @@ const REVIEW_SHAPE = `{
 
 function buildPrompt(kind, payload) {
   const element = describeElement(payload);
+
+  if (kind === 'classify') {
+    const ids = Array.isArray(payload.candidates) ? payload.candidates.slice(0, 200) : [];
+    return `An IFC building model labels one of its elements with this material name:
+
+  "${payload.material}"
+
+${payload.role ? `The element's structural role is: ${payload.role}\n` : ''}Work through three questions in order and stop being generous at the first one that fails.
+
+1. Is this the name of a real construction material at all? Model authors frequently leave placeholders ("Default New Material", "Default Wall"), colours ("light pink", "black tile"), or layer and modelling-aid names. Those are not materials. Say so rather than inventing a construction for them.
+2. If it is a material, does it carry embodied carbon worth counting in a building take-off? A paint film, an air cavity, site fill or a thin applied coating does not.
+3. Only if both hold, say which of these dataset ids it most likely denotes. Pick the nearest honest match, and return "" rather than forcing one.
+
+Dataset ids available:
+${ids.join(', ')}
+
+Return JSON of exactly this shape:
+${CLASSIFY_SHAPE}`;
+  }
 
   if (kind === 'profile') {
     return `${element}
@@ -169,6 +202,21 @@ function clampPct(value) {
   return Math.max(-99, Math.min(500, Math.round(n)));
 }
 
+function normaliseClassification(raw, candidates) {
+  const allowed = new Set(Array.isArray(candidates) ? candidates : []);
+  const id = typeof raw.nearestMaterialId === 'string' ? raw.nearestMaterialId.trim() : '';
+  const conf = ['high', 'medium', 'low'].includes(raw.confidence) ? raw.confidence : 'low';
+  return {
+    isMaterial: raw.isMaterial === true,
+    carbonBearing: raw.carbonBearing === true,
+    // An id the app does not have is worse than no id: it would silently
+    // resolve to nothing. Only ids from the supplied list survive.
+    nearestMaterialId: allowed.has(id) ? id : '',
+    confidence: conf,
+    reasoning: clampText(raw.reasoning || '', 240),
+  };
+}
+
 function normaliseReview(raw) {
   return {
     options: (Array.isArray(raw.options) ? raw.options : [])
@@ -193,10 +241,13 @@ function normaliseReview(raw) {
  */
 export async function handleInsight(body, config) {
   const kind = body?.kind;
-  if (kind !== 'profile' && kind !== 'review') {
-    return { status: 400, body: { error: 'kind must be "profile" or "review".' } };
+  if (kind !== 'profile' && kind !== 'review' && kind !== 'classify') {
+    return { status: 400, body: { error: 'kind must be "profile", "review" or "classify".' } };
   }
-  if (!body?.material || !body?.role) {
+  if (kind === 'classify' && !body?.material) {
+    return { status: 400, body: { error: 'material is required.' } };
+  }
+  if (kind !== 'classify' && (!body?.material || !body?.role)) {
     return { status: 400, body: { error: 'material and role are required.' } };
   }
   const provider = resolveProvider(config);
@@ -264,7 +315,12 @@ export async function handleInsight(body, config) {
       return { status: 502, body: { error: `${provider.name} returned malformed JSON. Retry.` } };
     }
 
-    const result = kind === 'profile' ? normaliseProfile(parsed) : normaliseReview(parsed);
+    const result =
+      kind === 'profile'
+        ? normaliseProfile(parsed)
+        : kind === 'classify'
+          ? normaliseClassification(parsed, body.candidates)
+          : normaliseReview(parsed);
     return { status: 200, body: { ...result, model: provider.model } };
   } catch (err) {
     if (err?.name === 'AbortError') {

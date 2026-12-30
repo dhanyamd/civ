@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FileCode2, HelpCircle } from 'lucide-react';
+import { FileCode2, HelpCircle, Sparkles } from 'lucide-react';
 import { MaterialDetails } from '@/components/studio/MaterialDetails';
 import { MaterialOptimise } from '@/components/studio/MaterialOptimise';
 import { matchIfcMaterial, roleFromIfcType } from '@/lib/ifcMaterialMap';
+import { MATERIALS, maybeMaterial } from '@/data/materials';
+import { classifyMaterialName, type MaterialClassification } from '@/lib/insightClient';
 import { volume } from '@/lib/format';
 import type { CurrencyCode } from '@/lib/format';
 import { ROLE_LABEL, type MaterialQuantity, type ViewerSelection } from '@/types/studio';
@@ -29,8 +31,26 @@ export function IfcPartPanel({ selection, element, modelName, currency }: Props)
   const [tab, setTab] = useState<Tab>('details');
   const [visited, setVisited] = useState<Set<Tab>>(() => new Set<Tab>(['details']));
   const [chosen, setChosen] = useState(0);
+  // Triage results for names the rules could not place, keyed by the raw string.
+  const [triage, setTriage] = useState<Record<string, MaterialClassification | 'loading' | string>>({});
+
+  const askWhatItIs = async (ifcName: string, roleLabel: string) => {
+    setTriage((t) => ({ ...t, [ifcName]: 'loading' }));
+    try {
+      const result = await classifyMaterialName(
+        ifcName,
+        roleLabel,
+        MATERIALS.map((m) => m.id),
+        new AbortController().signal,
+      );
+      setTriage((t) => ({ ...t, [ifcName]: result }));
+    } catch (err) {
+      setTriage((t) => ({ ...t, [ifcName]: err instanceof Error ? err.message : 'Could not reach the model.' }));
+    }
+  };
 
   useEffect(() => {
+    setTriage({});
     setChosen(0);
     setTab('details');
     setVisited(new Set<Tab>(['details']));
@@ -132,6 +152,10 @@ export function IfcPartPanel({ selection, element, modelName, currency }: Props)
                       </span>
                     )}
                   </button>
+                  {/* Only names the deterministic rules could not place are
+                      put to the model, and it is asked what the name denotes —
+                      never what its carbon factor is. */}
+                  {!m.spec && !m.matched && <Triage name={m.ifcName} state={triage[m.ifcName]} onAsk={() => void askWhatItIs(m.ifcName, ROLE_LABEL[role])} />}
                 </li>
               );
             })}
@@ -199,6 +223,56 @@ export function IfcPartPanel({ selection, element, modelName, currency }: Props)
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/** The model's reading of a material name the rules could not place. */
+function Triage({
+  name,
+  state,
+  onAsk,
+}: {
+  name: string;
+  state: MaterialClassification | 'loading' | string | undefined;
+  onAsk: () => void;
+}) {
+  if (state === undefined) {
+    return (
+      <button
+        type="button"
+        onClick={onAsk}
+        className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-amber-800 underline underline-offset-2 hover:text-amber-900"
+      >
+        <Sparkles className="h-3 w-3" aria-hidden="true" />
+        Ask the model what &ldquo;{name}&rdquo; is
+      </button>
+    );
+  }
+  if (state === 'loading') {
+    return <p className="mt-1.5 text-[11px] text-stone-500">Asking the model…</p>;
+  }
+  if (typeof state === 'string') {
+    return <p className="mt-1.5 text-[11px] text-rose-700">{state}</p>;
+  }
+
+  const nearest = state.nearestMaterialId ? maybeMaterial(state.nearestMaterialId) : undefined;
+  return (
+    <div className="mt-1.5 rounded-lg border border-amber-200 bg-amber-50 p-2">
+      <p className="text-[11px] leading-relaxed text-amber-900">{state.reasoning}</p>
+      <p className="mt-1 text-[11px] font-semibold text-amber-900">
+        {!state.isMaterial
+          ? 'Not a material — the model never specified what this element is built from.'
+          : !state.carbonBearing
+            ? 'A material, but it carries no embodied carbon worth counting here.'
+            : nearest
+              ? `Closest dataset entry: ${nearest.name} · ${nearest.carbonPerKg.toFixed(3)} kgCO₂e/kg`
+              : 'A real material, but too unclear to place against the dataset.'}
+      </p>
+      <p className="mt-1 text-[10px] text-amber-800">
+        Model reading, {state.confidence} confidence — not applied to the totals. Any figure shown
+        comes from the dataset entry, not from the model.
+      </p>
     </div>
   );
 }
