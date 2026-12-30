@@ -31,6 +31,8 @@ export type SwapGroup =
 export const SWAP_GROUPS: Record<SwapGroup, string[]> = {
   'frame-beam': [
     'steel-section-virgin',
+    'steel-bof',
+    'steel-dri',
     'steel-section-eaf',
     'steel-reused',
     'glulam',
@@ -41,6 +43,8 @@ export const SWAP_GROUPS: Record<SwapGroup, string[]> = {
   ],
   'frame-column': [
     'steel-section-virgin',
+    'steel-bof',
+    'steel-dri',
     'steel-section-eaf',
     'steel-reused',
     'glulam',
@@ -82,6 +86,8 @@ export const SWAP_GROUPS: Record<SwapGroup, string[]> = {
   ],
   'roof-structure': [
     'steel-section-virgin',
+    'steel-bof',
+    'steel-dri',
     'steel-section-eaf',
     'steel-reused',
     'glulam',
@@ -104,6 +110,10 @@ export const SWAP_GROUPS: Record<SwapGroup, string[]> = {
   ],
   'wall-external-infill': [
     'brick-common',
+    'brick-bulls-trench-kiln',
+    'brick-hoffman-kiln',
+    'brick-clamp-kiln',
+    'brick-zigzag-kiln',
     'block-aac',
     'block-dense-concrete',
     'ceb',
@@ -113,7 +123,7 @@ export const SWAP_GROUPS: Record<SwapGroup, string[]> = {
     'straw-panel',
     'concrete-geopolymer',
   ],
-  'wall-internal': ['block-aac', 'block-dense-concrete', 'brick-common', 'clt', 'ceb', 'plasterboard',
+  'wall-internal': ['block-aac', 'block-dense-concrete', 'brick-common', 'brick-bulls-trench-kiln', 'brick-hoffman-kiln', 'clt', 'ceb', 'plasterboard',
     'mycelium-composite',
     'straw-panel',],
   cladding: [
@@ -126,6 +136,10 @@ export const SWAP_GROUPS: Record<SwapGroup, string[]> = {
     'slate-natural',
     'limestone',
     'brick-common',
+    'brick-bulls-trench-kiln',
+    'brick-hoffman-kiln',
+    'brick-clamp-kiln',
+    'brick-zigzag-kiln',
     'cork-board',
     'timber-reclaimed',
   ],

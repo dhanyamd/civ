@@ -44,6 +44,14 @@ const RULES: Rule[] = [
     reason: 'A colour, not a material — the model describes how it looks, not what it is',
   },
 
+  { test: /bull'?s?\s*trench|\bbtk\b/i, materialId: 'brick-bulls-trench-kiln' },
+  { test: /hoffman/i, materialId: 'brick-hoffman-kiln' },
+  { test: /clamp\s*kiln/i, materialId: 'brick-clamp-kiln' },
+  { test: /zigzag|zig[\s-]*zag|high\s*draught/i, materialId: 'brick-zigzag-kiln' },
+  { test: /\bbof\b|basic\s*oxygen|blast\s*furnace\s*steel/i, materialId: 'steel-bof' },
+  { test: /\bdri\b|direct\s*reduced/i, materialId: 'steel-dri' },
+  { test: /alumini?um.*(window\s*)?frame|(window\s*)?frame.*alumini?um/i, materialId: 'aluminium-window-frame' },
+
   /* ---- low-carbon variants, before the conventional twin they resemble ----
    * A model that specifies GGBS concrete or EAF steel has made the choice this
    * tool exists to encourage. Falling back to the conventional material would
