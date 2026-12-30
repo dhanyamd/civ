@@ -62,12 +62,19 @@ export function EvidencedSubstitutions({
             <div className="flex flex-col gap-1">
               <span className="text-sm font-semibold text-stone-900">{option.material.short}</span>
               <span className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
-                {option.material.dataQuality === 'epd' ? (
+                {option.material.dataQuality === 'epd' && (
                   <>
                     <BadgeCheck className="h-3 w-3 text-emerald-700" aria-hidden="true" />
                     Verified EPD
                   </>
-                ) : (
+                )}
+                {option.material.dataQuality === 'database' && (
+                  <>
+                    <BadgeCheck className="h-3 w-3 text-sky-700" aria-hidden="true" />
+                    India LCA database
+                  </>
+                )}
+                {option.material.dataQuality === 'estimate' && (
                   <>
                     <CircleDashed className="h-3 w-3 text-amber-600" aria-hidden="true" />
                     Estimate

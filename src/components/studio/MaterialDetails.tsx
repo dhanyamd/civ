@@ -4,6 +4,7 @@ import { InsightError, InsightLoading } from '@/components/studio/InsightState';
 import { fetchMaterialProfile, type InsightContext } from '@/lib/insightClient';
 import { useInsight } from '@/hooks/useInsight';
 import { carbon, mass, money, share, volume, type CurrencyCode } from '@/lib/format';
+import { ICMD_SOURCE_URL, ICMD_VINTAGE } from '@/data/icmd';
 import type { MaterialQuantity } from '@/types/studio';
 
 interface Props {
@@ -51,12 +52,19 @@ export function MaterialDetails({ quantity, context, carbonShareOfBuilding, curr
           <h4 className="text-xs font-bold uppercase tracking-wider text-stone-700">
             How that carbon figure is reached
           </h4>
-          {spec.dataQuality === 'epd' ? (
+          {spec.dataQuality === 'epd' && (
             <span className="flex shrink-0 items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-900">
               <BadgeCheck className="h-3 w-3" aria-hidden="true" />
               Verified EPD
             </span>
-          ) : (
+          )}
+          {spec.dataQuality === 'database' && (
+            <span className="flex shrink-0 items-center gap-1 rounded bg-sky-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-sky-900">
+              <BadgeCheck className="h-3 w-3" aria-hidden="true" />
+              India LCA database
+            </span>
+          )}
+          {spec.dataQuality === 'estimate' && (
             <span className="shrink-0 rounded bg-amber-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-900">
               Estimate
             </span>
@@ -93,6 +101,27 @@ export function MaterialDetails({ quantity, context, carbonShareOfBuilding, curr
               Open the EPD in Ökobaudat
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
+          </div>
+        ) : spec.dataQuality === 'database' ? (
+          <div className="flex flex-col gap-1.5 border-t border-stone-200 pt-2.5">
+            <p className="text-xs leading-relaxed text-stone-700">
+              Volume is measured from the model. The {spec.carbonPerKg.toFixed(4)} kgCO₂e/kg factor
+              is the fossil share of an Indian supply-chain figure, modules A1–A3, published in:
+            </p>
+            <p className="text-xs font-semibold leading-snug text-stone-900">{spec.source}</p>
+            <a
+              href={ICMD_SOURCE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex w-fit items-center gap-1 text-xs font-semibold text-sky-800 underline decoration-sky-300 underline-offset-2 hover:text-sky-900"
+            >
+              Open the India Construction Materials Database
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
+            <p className="text-[11px] leading-relaxed text-stone-600">
+              Published {ICMD_VINTAGE}. India&rsquo;s grid has decarbonised since, so
+              electricity-intensive materials are likely to read high today.
+            </p>
           </div>
         ) : (
           <div className="flex gap-2 border-t border-stone-200 pt-2.5">

@@ -7,7 +7,8 @@ import { UploadedPartPanel } from '@/components/studio/UploadedPartPanel';
 import { IfcPartPanel } from '@/components/studio/IfcPartPanel';
 import { BuildingSummary } from '@/components/studio/BuildingSummary';
 import { BUILDINGS, DEFAULT_BUILDING_ID } from '@/data/library';
-import { DATA_VINTAGE } from '@/data/materials';
+import { DATA_VINTAGE, ICMD_COVERAGE, MATERIAL_COUNT, applyRegion, type CarbonRegion } from '@/data/materials';
+import { clearInsightCache } from '@/hooks/useInsight';
 import { quantifyBuilding } from '@/lib/quantities';
 import { fetchAiStatus } from '@/lib/insightClient';
 import { fetchIfcCatalogue, type CatalogueEntry } from '@/lib/ifcCatalogue';
@@ -25,6 +26,7 @@ export default function App() {
   const [selection, setSelection] = useState<ViewerSelection | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('materials');
   const [currency, setCurrency] = useState<CurrencyCode>('USD');
+  const [region, setRegion] = useState<CarbonRegion>('eu');
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [aiReady, setAiReady] = useState<boolean | null>(null);
   const [loadedIfc, setLoadedIfc] = useState<LoadedIfc | null>(null);
@@ -36,7 +38,10 @@ export default function App() {
   const building: BuildingModel =
     BUILDINGS.find((b) => b.id === buildingId) ?? BUILDINGS[0];
 
-  const totals = useMemo(() => quantifyBuilding(building), [building]);
+  // `region` is a real dependency even though it is not referenced inside:
+  // applyRegion rewrites the carbon factors on the shared material objects
+  // that quantifyBuilding reads, so the take-off must be redone when it changes.
+  const totals = useMemo(() => quantifyBuilding(building), [building, region]);
 
   useEffect(() => {
     void fetchAiStatus().then((s) => setAiReady(s.aiConfigured));
@@ -183,6 +188,23 @@ export default function App() {
           </div>
 
           <select
+            aria-label="Carbon dataset region"
+            value={region}
+            onChange={(e) => {
+              const next = e.target.value as CarbonRegion;
+              // The factors live on shared material objects, so swap them
+              // before the state change that re-renders everything reading them.
+              applyRegion(next);
+              clearInsightCache();
+              setRegion(next);
+            }}
+            className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs font-semibold text-stone-800 focus:border-emerald-700 focus:outline-none focus:ring-1 focus:ring-emerald-700"
+          >
+            <option value="eu">🇩🇪 Ökobaudat (EU)</option>
+            <option value="india">🇮🇳 India (ICMD)</option>
+          </select>
+
+          <select
             aria-label="Currency"
             value={currency}
             onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
@@ -261,8 +283,19 @@ export default function App() {
             )}
           </div>
           <p className="shrink-0 border-t border-stone-200/70 bg-white/60 px-4 py-2 text-[11px] leading-relaxed text-stone-500">
-            {DATA_VINTAGE} Generic industry averages for early design comparison — replace with
-            product EPDs on a real project. Costs are indicative rates, not a price.
+            {region === 'india' ? (
+              <>
+                Carbon factors from the India Construction Materials Database (IFC/EU, 2017), fossil
+                share of A1–A3, covering {ICMD_COVERAGE} of the {MATERIAL_COUNT} materials
+                here. The rest keep their Ökobaudat or estimate figure and are labelled as such.
+                Costs are still indicative USD rates, not Indian schedule-of-rates pricing.
+              </>
+            ) : (
+              <>
+                {DATA_VINTAGE} Generic industry averages for early design comparison — replace with
+                product EPDs on a real project. Costs are indicative rates, not a price.
+              </>
+            )}
           </p>
         </section>
 

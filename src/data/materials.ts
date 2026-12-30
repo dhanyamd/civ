@@ -1,5 +1,6 @@
 import type { ElementRole, EpdRecord, MaterialSpec } from '@/types/studio';
 import epdData from './epds.json';
+import { ICMD_MAPPED, ICMD_SOURCE } from './icmd';
 
 /**
  * Embodied carbon factors, cradle-to-gate (A1–A3), kgCO2e per kg.
@@ -970,6 +971,90 @@ for (const spec of MATERIALS) {
     spec.densityKgM3 = epd.densityKgM3;
   }
   spec.source = `Ökobaudat EPD — ${epd.epdName}`;
+}
+
+/* ---------------------------------------------------------------------------
+ * Regional carbon factors
+ *
+ * Ökobaudat describes German supply chains. For a project in India those are
+ * the wrong numbers — extruded aluminium differs by a factor of five — so the
+ * India Construction Materials Database can be applied over the top.
+ *
+ * The Ökobaudat-resolved state is snapshotted first, so switching back is a
+ * restore rather than a second import.
+ * ------------------------------------------------------------------------- */
+
+export type CarbonRegion = 'eu' | 'india';
+
+interface Baseline {
+  carbonPerKg: number;
+  biogenicPerKg?: number;
+  dataQuality: MaterialSpec['dataQuality'];
+  source: string;
+  epd?: EpdRecord;
+}
+
+const BASELINE = new Map<string, Baseline>(
+  MATERIALS.map((m) => [
+    m.id,
+    {
+      carbonPerKg: m.carbonPerKg,
+      biogenicPerKg: m.biogenicPerKg,
+      dataQuality: m.dataQuality,
+      source: m.source,
+      epd: m.epd,
+    },
+  ]),
+);
+
+const ICMD_BY_MATERIAL = new Map(ICMD_MAPPED.map((r) => [r.materialId, r]));
+
+let activeRegion: CarbonRegion = 'eu';
+
+export function carbonRegion(): CarbonRegion {
+  return activeRegion;
+}
+
+/** How many of this app's materials the Indian dataset actually covers. */
+export const ICMD_COVERAGE = ICMD_MAPPED.length;
+
+export const MATERIAL_COUNT = MATERIALS.length;
+
+/**
+ * Swap every material's carbon factor to the chosen region, in place.
+ *
+ * Materials ICMD does not cover keep their Ökobaudat or estimate figure and
+ * say so, rather than being dropped or silently converted — a partly-Indian
+ * dataset that admits the gap beats a wholly-Indian one that invents it.
+ */
+export function applyRegion(region: CarbonRegion): void {
+  activeRegion = region;
+
+  for (const spec of MATERIALS) {
+    const base = BASELINE.get(spec.id);
+    if (!base) continue;
+
+    const icmd = region === 'india' ? ICMD_BY_MATERIAL.get(spec.id) : undefined;
+
+    if (!icmd) {
+      spec.carbonPerKg = base.carbonPerKg;
+      spec.biogenicPerKg = base.biogenicPerKg;
+      spec.dataQuality = base.dataQuality;
+      spec.source = base.source;
+      spec.epd = base.epd;
+      continue;
+    }
+
+    spec.carbonPerKg = icmd.carbonPerKg;
+    spec.biogenicPerKg = icmd.biogenicPerKg;
+    spec.dataQuality = 'database';
+    // An EPD belongs to a German product; it would be misleading to keep it
+    // attached to an Indian figure.
+    spec.epd = undefined;
+    spec.source = `${ICMD_SOURCE} — ${icmd.icmdName}${
+      icmd.approximate ? ` (${icmd.approximate})` : ''
+    }`;
+  }
 }
 
 export const EPD_SOURCE = epdData.source;

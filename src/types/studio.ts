@@ -90,7 +90,13 @@ export interface MaterialSpec {
    * estimate. Shown in the UI — an estimate is useful for a first comparison
    * but must not be passed off as measured data.
    */
-  dataQuality: 'epd' | 'estimate';
+  /**
+   * 'epd'      — traced to one published product EPD, with its UUID
+   * 'database' — a published LCA database figure for the region, not a single
+   *              product declaration (the India Construction Materials Database)
+   * 'estimate' — an industry average with nothing specific behind it
+   */
+  dataQuality: 'epd' | 'database' | 'estimate';
   /** the EPD this material's figure was taken from, when there is one */
   epd?: EpdRecord;
   /** recycled content assumed in the figure above, 0–1 */

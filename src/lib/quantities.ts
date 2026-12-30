@@ -104,7 +104,9 @@ export function substitutionsFor(
 
   return pool
     .filter((id) => id !== currentMaterialId)
-    .filter((id) => !epdOnly || material(id).dataQuality === 'epd')
+    // A regional database figure is evidenced too — it is published and
+    // traceable, just not a single product's declaration.
+    .filter((id) => !epdOnly || material(id).dataQuality !== 'estimate')
     .map((id) => {
       const to = material(id);
       // Compared at the same volume this element already occupies. One stated

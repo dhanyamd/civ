@@ -77,6 +77,43 @@ EPD. So the dataset supplies every number and the model only writes prose.
   structural C30/37, SALCOS green steel became the conventional steel baseline,
   and "non-**slated** bitumen sheet" matched natural slate.
 
+### Indian supply chains — the region switch
+
+Ökobaudat describes German plants on a German grid. For a project in India
+those are simply the wrong numbers, and not by a little:
+
+```
+                      Ökobaudat (DE)   ICMD (IN)
+extruded aluminium            6.286        33      5.2×
+structural steel section      0.560         3.5    6.3×
+steel reinforcement           0.598         2.6    4.4×
+float glass                   1.781         1.2
+ready-mix concrete, OPC       0.115         0.11
+```
+
+Coal-fired electricity and the BF-BOF/DRI steel routes account for most of the
+gap. The header switch applies the **India Construction Materials Database**
+(IFC / European Union, 2017, Table 16) over the Ökobaudat baseline; it covers
+30 of the 51 materials, and the rest keep their Ökobaudat or estimate figure
+and say so rather than being silently converted.
+
+ICMD also answers *"it depends which plant"* with published figures instead of
+guesswork — steel by route (BOF 2.8, DRI 2.1, EAF 0.83), brick by kiln
+(Hoffman 0.31, Bulls trench 0.32, clamp 0.57, zigzag 0.59), concrete by binder
+(OPC 0.11, 25% GGBS 0.089, 30% fly ash 0.084).
+
+Two things the import had to get right. ICMD's headline column **includes
+biogenic carbon** — air-dried sawn timber reads −1.3 — which is the GWP-total
+trap this project already avoids once; Table 16 isolates biogenic uptake in its
+own column, so the fossil figure is recovered as `total − biogenic` and the two
+are carried separately. And an ICMD figure is a regional database value, not a
+product declaration, so it is badged **India LCA database** rather than
+**Verified EPD**; the German EPD is detached when the Indian factor is applied,
+because that document describes a different product.
+
+The study is 2017 and India's grid has decarbonised since, so the
+electricity-intensive entries probably read high today. The UI says so.
+
 ### The 20 materials without an EPD
 
 Reclaimed steel and timber, basalt rebar, LC3, geopolymer and CO2-cured
