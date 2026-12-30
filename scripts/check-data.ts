@@ -8,7 +8,7 @@
  *
  * Run with: npm run check:data
  */
-import { MATERIALS, applyRegion, maybeMaterial } from '@/data/materials';
+import { MATERIALS, applyRegion, carbonRegion, maybeMaterial } from '@/data/materials';
 import { SWAP_GROUPS } from '@/data/swapRules';
 import { serviceLifeYears, eolRoute, biogenicReleasePerKg } from '@/data/lifecycle';
 import { ICMD_RECORDS } from '@/data/icmd';
@@ -42,15 +42,20 @@ for (const r of ICMD_RECORDS)
 for (const r of INDIA_COST_RECORDS)
   if (!maybeMaterial(r.materialId)) problems.push(`India cost record references unknown id ${r.materialId}`);
 
-// Switching region and back must restore every value exactly.
-const before = MATERIALS.map((m) => [m.carbonPerKg, m.costPerKgUsd, m.dataQuality] as const);
+// Switching region and back must restore every value exactly. Anchored to a
+// known region rather than whatever the dataset happens to ship in, so the
+// check stays valid if that default ever changes again.
+const startingRegion = carbonRegion();
+applyRegion('eu');
+const inEu = MATERIALS.map((m) => [m.carbonPerKg, m.costPerKgUsd, m.dataQuality] as const);
 applyRegion('india');
 applyRegion('eu');
 MATERIALS.forEach((m, i) => {
-  const [c, k, q] = before[i];
+  const [c, k, q] = inEu[i];
   if (m.carbonPerKg !== c || m.costPerKgUsd !== k || m.dataQuality !== q)
     problems.push(`${m.id}: region round-trip did not restore its values`);
 });
+applyRegion(startingRegion);
 
 console.log(`dataset audit: ${MATERIALS.length} materials checked`);
 if (problems.length) {

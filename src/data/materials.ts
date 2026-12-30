@@ -1038,7 +1038,7 @@ const INDIA_COST_BY_MATERIAL = new Map(INDIA_COST_RECORDS.map((r) => [r.material
  */
 const INR_PER_USD = CURRENCIES.INR.rate;
 
-let activeRegion: CarbonRegion = 'eu';
+let activeRegion: CarbonRegion = 'india';
 
 export function carbonRegion(): CarbonRegion {
   return activeRegion;
@@ -1093,6 +1093,10 @@ export function applyRegion(region: CarbonRegion): void {
     }`;
   }
 }
+
+// The dataset ships in its Indian configuration; the EU figures are one
+// switch away and the originals are kept so the swap is reversible.
+applyRegion('india');
 
 export const EPD_SOURCE = epdData.source;
 export const EPD_SOURCE_URL = epdData.sourceUrl;

@@ -27,8 +27,10 @@ export default function App() {
   const [showingCustom, setShowingCustom] = useState(false);
   const [selection, setSelection] = useState<ViewerSelection | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('materials');
-  const [currency, setCurrency] = useState<CurrencyCode>('USD');
-  const [region, setRegion] = useState<CarbonRegion>('eu');
+  // Indian data by default: this is built for an Indian department, and
+  // opening on German figures shows the wrong supply chain first.
+  const [currency, setCurrency] = useState<CurrencyCode>('INR');
+  const [region, setRegion] = useState<CarbonRegion>('india');
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [aiReady, setAiReady] = useState<boolean | null>(null);
   const [loadedIfc, setLoadedIfc] = useState<LoadedIfc | null>(null);
