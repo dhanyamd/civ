@@ -1,6 +1,8 @@
 import type { ElementRole, EpdRecord, MaterialSpec } from '@/types/studio';
 import epdData from './epds.json';
 import { ICMD_MAPPED, ICMD_SOURCE } from './icmd';
+import { INDIA_COST_RECORDS } from './indiaCosts';
+import { CURRENCIES } from '@/lib/format';
 
 /**
  * Embodied carbon factors, cradle-to-gate (A1–A3), kgCO2e per kg.
@@ -989,6 +991,7 @@ export type CarbonRegion = 'eu' | 'india';
 interface Baseline {
   carbonPerKg: number;
   biogenicPerKg?: number;
+  costPerKgUsd: number;
   dataQuality: MaterialSpec['dataQuality'];
   source: string;
   epd?: EpdRecord;
@@ -1000,6 +1003,7 @@ const BASELINE = new Map<string, Baseline>(
     {
       carbonPerKg: m.carbonPerKg,
       biogenicPerKg: m.biogenicPerKg,
+      costPerKgUsd: m.costPerKgUsd,
       dataQuality: m.dataQuality,
       source: m.source,
       epd: m.epd,
@@ -1008,6 +1012,15 @@ const BASELINE = new Map<string, Baseline>(
 );
 
 const ICMD_BY_MATERIAL = new Map(ICMD_MAPPED.map((r) => [r.materialId, r]));
+const INDIA_COST_BY_MATERIAL = new Map(INDIA_COST_RECORDS.map((r) => [r.materialId, r]));
+
+/**
+ * Costs are stored in USD, so an Indian rate is divided by the same figure the
+ * header uses to display rupees. The number therefore round-trips exactly: a
+ * ₹133.70/kg schedule rate shows as ₹133.70/kg on screen, not a re-converted
+ * approximation of it.
+ */
+const INR_PER_USD = CURRENCIES.INR.rate;
 
 let activeRegion: CarbonRegion = 'eu';
 
@@ -1017,6 +1030,9 @@ export function carbonRegion(): CarbonRegion {
 
 /** How many of this app's materials the Indian dataset actually covers. */
 export const ICMD_COVERAGE = ICMD_MAPPED.length;
+
+/** How many materials carry an Indian supply-and-fix rate. */
+export const INDIA_COST_COVERAGE = INDIA_COST_RECORDS.length;
 
 export const MATERIAL_COUNT = MATERIALS.length;
 
@@ -1033,6 +1049,11 @@ export function applyRegion(region: CarbonRegion): void {
   for (const spec of MATERIALS) {
     const base = BASELINE.get(spec.id);
     if (!base) continue;
+
+    // Cost and carbon are independent: ICMD covers materials the schedule does
+    // not price, and vice versa, so each is applied on its own evidence.
+    const cost = region === 'india' ? INDIA_COST_BY_MATERIAL.get(spec.id) : undefined;
+    spec.costPerKgUsd = cost ? cost.inrPerKg / INR_PER_USD : base.costPerKgUsd;
 
     const icmd = region === 'india' ? ICMD_BY_MATERIAL.get(spec.id) : undefined;
 

@@ -150,8 +150,38 @@ materials out of the substitution lists entirely.
 That gap is worth noticing rather than hiding: the materials with the best
 carbon story are often the ones with the thinnest data behind them.
 
-**Costs are indicative rates throughout.** No free dataset equivalent to
-Ökobaudat exists for pricing, and the UI says so.
+### Costs — why a currency conversion is the wrong fix
+
+Converting a European rate into rupees keeps European wages inside it, and the
+resulting error is neither uniform nor small:
+
+```
+                €-derived    Indian rate
+brickwork       ₹26/kg       ₹3.11/kg     88% too high
+cement plaster  ₹40/kg       ₹9/kg        77% too high
+AAC block       ₹18/kg       ₹5.17/kg     71% too high
+concrete        ₹4.93/kg     ₹3.39/kg     31% too high
+rebar           ₹96.80/kg    ₹133.70/kg   38% too LOW
+aluminium       ₹369.60/kg   ₹354/kg      about right
+```
+
+The pattern is the point. Globally-traded commodities — steel sections,
+aluminium, glass — price much the same anywhere. Labour-heavy, locally-made
+items do not, because the labour in a supply-and-fix rate is Indian labour.
+Brick and block were overstated by three to eight times while reinforcement was
+understated by nearly 40%, which is enough to reverse a cost conclusion.
+
+Indian rates come from **CPWD DSR 2023**, the current civil edition and the
+document Indian public works price against. DSR quotes items of work per m³ or
+per quintal, so each per-kg figure records its derivation — `₹8,127.80/m³ ÷
+2400 kg/m³` — and can be checked rather than taken on trust. Selecting the
+India region switches the display to rupees, so a ₹133.70/kg schedule rate
+reads back as exactly ₹133.70/kg.
+
+These are **Delhi rates at a 2023 base**. Every state publishes its own
+Schedule of Rates and they differ materially; CPWD issues a cost index to move
+a base rate to a location and date. A real estimate uses the project's own SOR,
+and the UI says so rather than implying a national price.
 
 ## How the quantities are produced
 

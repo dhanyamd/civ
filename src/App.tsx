@@ -8,7 +8,7 @@ import { IfcPartPanel } from '@/components/studio/IfcPartPanel';
 import { BuildingSummary } from '@/components/studio/BuildingSummary';
 import { TransportSummary } from '@/components/studio/TransportSummary';
 import { BUILDINGS, DEFAULT_BUILDING_ID } from '@/data/library';
-import { DATA_VINTAGE, ICMD_COVERAGE, MATERIAL_COUNT, applyRegion, type CarbonRegion } from '@/data/materials';
+import { DATA_VINTAGE, ICMD_COVERAGE, INDIA_COST_COVERAGE, MATERIAL_COUNT, applyRegion, type CarbonRegion } from '@/data/materials';
 import { clearInsightCache } from '@/hooks/useInsight';
 import { quantifyBuilding } from '@/lib/quantities';
 import { fetchAiStatus } from '@/lib/insightClient';
@@ -198,6 +198,9 @@ export default function App() {
               applyRegion(next);
               clearInsightCache();
               setRegion(next);
+              // Indian rates are schedule figures in rupees; showing them in
+              // dollars would hide the very thing that makes them checkable.
+              setCurrency(next === 'india' ? 'INR' : 'USD');
             }}
             className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs font-semibold text-stone-800 focus:border-emerald-700 focus:outline-none focus:ring-1 focus:ring-emerald-700"
           >
@@ -287,9 +290,11 @@ export default function App() {
             {region === 'india' ? (
               <>
                 Carbon factors from the India Construction Materials Database (IFC/EU, 2017), fossil
-                share of A1–A3, covering {ICMD_COVERAGE} of the {MATERIAL_COUNT} materials
-                here. The rest keep their Ökobaudat or estimate figure and are labelled as such.
-                Costs are still indicative USD rates, not Indian schedule-of-rates pricing.
+                share of A1–A3, covering {ICMD_COVERAGE} of the {MATERIAL_COUNT} materials here.
+                Costs are CPWD DSR 2023 supply-and-fix rates on a Delhi base, covering{' '}
+                {INDIA_COST_COVERAGE}. Materials outside either set keep their Ökobaudat or
+                estimate figure and are labelled as such. State schedules differ — price a real
+                job against your own SOR and its cost index.
               </>
             ) : (
               <>
