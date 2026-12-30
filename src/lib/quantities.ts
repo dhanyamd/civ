@@ -151,6 +151,15 @@ export function substitutionsFor(
 /** Kept as a named alias because the components import it by this name. */
 export type SubstitutionWithSizing = Substitution;
 
+/**
+ * Anything carrying material quantities — a scheduled element from a
+ * parametric building, or one read out of an IFC file. The rollups below need
+ * nothing else, so they are typed to that rather than to a whole BimElement.
+ */
+export interface CostedItem {
+  materials: MaterialQuantity[];
+}
+
 export interface LifecycleTotals {
   /** B4 replacement: new material produced and delivered over the study period */
   replacementKg: number;
@@ -176,7 +185,7 @@ export interface LifecycleTotals {
  * product stage would understate B4 by the whole of its logistics.
  */
 export function lifecycleTotals(
-  elements: ElementQuantity[],
+  elements: CostedItem[],
   mode: TransportMode,
   distanceOverride: number | null,
   studyPeriodYears: number,
@@ -247,7 +256,7 @@ export interface TransportTotals {
  * chain, and collapsing the two would hide which half rests on an assumption.
  */
 export function transportTotals(
-  elements: ElementQuantity[],
+  elements: CostedItem[],
   productCarbonKg: number,
   mode: TransportMode,
   distanceOverride: number | null,

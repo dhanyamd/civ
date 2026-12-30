@@ -1,17 +1,19 @@
 import { useMemo, useState } from 'react';
 import { Recycle } from 'lucide-react';
-import { lifecycleTotals, transportTotals } from '@/lib/quantities';
+import { lifecycleTotals, transportTotals, type CostedItem } from '@/lib/quantities';
 import { TRANSPORT_MODES, DEFAULT_MODE, type TransportMode } from '@/data/transport';
 import { REFERENCE_STUDY_PERIOD_YEARS } from '@/data/lifecycle';
 import { carbon } from '@/lib/format';
-import type { ElementQuantity } from '@/types/studio';
+
 
 interface Props {
-  elements: ElementQuantity[];
+  elements: CostedItem[];
   /** A1–A3 for the whole building */
   productCarbonKg: number;
   /** biogenic carbon stored at A1–A3, negative */
   biogenicKg: number;
+  /** caveat shown when the quantities came out of an IFC file */
+  sourceNote?: string;
 }
 
 /**
@@ -22,7 +24,7 @@ interface Props {
  * supply chain, and B4/C1–C4 depend on how long components are kept and what
  * is done with them. A single number would hide that gradient entirely.
  */
-export function LifecycleSummary({ elements, productCarbonKg, biogenicKg }: Props) {
+export function LifecycleSummary({ elements, productCarbonKg, biogenicKg, sourceNote }: Props) {
   const [mode, setMode] = useState<TransportMode>(DEFAULT_MODE);
   const [override, setOverride] = useState('');
   const [years, setYears] = useState(REFERENCE_STUDY_PERIOD_YEARS);
@@ -144,6 +146,10 @@ export function LifecycleSummary({ elements, productCarbonKg, biogenicKg }: Prop
           yr study period
         </label>
       </div>
+
+      {sourceNote && (
+        <p className="text-[11px] leading-relaxed text-stone-600">{sourceNote}</p>
+      )}
 
       <p className="text-[11px] leading-relaxed text-stone-500">
         A1–A3 is measured and published. Everything below it is a scenario under EN 15978 —

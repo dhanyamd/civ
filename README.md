@@ -258,6 +258,19 @@ element's `IfcRelAssociatesMaterial`, and measures volume from the file's own
 geometry. So for an IFC model nothing about the material or the quantity is
 invented here — both come out of the file.
 
+The whole-life panel runs on an uploaded IFC too, not only the sample
+buildings: `src/lib/ifcQuantities.ts` walks every mesh, measures its volume
+from the file's own geometry and maps its material names, then feeds the same
+A4/B4/C rollup. What it reports it also qualifies — how many elements were
+costed, how many had geometry too open to measure honestly, and which material
+names had no rule.
+
+One assumption lives there, and only one. A parametric element declares what
+fraction of it each material is; IFC does not — `IfcRelAssociatesMaterial`
+names an element's materials without saying how much of each. So where an
+element maps to several materials its volume is divided equally between them,
+and the panel says how many elements that affected.
+
 `src/lib/ifcMaterialMap.ts` maps those raw strings onto the carbon dataset by
 ordered regex rules. The mapping is shown in the UI — raw IFC name above, the
 matched dataset entry and its factor below — so a wrong match is visible rather

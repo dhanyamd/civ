@@ -11,6 +11,7 @@ import { BUILDINGS, DEFAULT_BUILDING_ID } from '@/data/library';
 import { DATA_VINTAGE, ICMD_COVERAGE, INDIA_COST_COVERAGE, MATERIAL_COUNT, applyRegion, type CarbonRegion } from '@/data/materials';
 import { clearInsightCache } from '@/hooks/useInsight';
 import { quantifyBuilding } from '@/lib/quantities';
+import { rollupIfc } from '@/lib/ifcQuantities';
 import { fetchAiStatus } from '@/lib/insightClient';
 import { fetchIfcCatalogue, type CatalogueEntry } from '@/lib/ifcCatalogue';
 import { CURRENCIES, type CurrencyCode } from '@/lib/format';
@@ -139,6 +140,14 @@ export default function App() {
   };
 
 
+
+  // Quantities for an uploaded IFC model, so the whole-life panel works on a
+  // real building too. Walking every mesh is not cheap, so it is memoised on
+  // the model and the region whose factors it depends on.
+  const ifcRollup = useMemo(
+    () => (loadedIfc ? rollupIfc(loadedIfc) : null),
+    [loadedIfc, region],
+  );
 
   const selectedElementQ =
     !showingCustom && selection?.kind === 'element'
@@ -360,6 +369,27 @@ export default function App() {
               elements={totals.elements}
               productCarbonKg={totals.carbonKg}
               biogenicKg={totals.biogenicKg}
+            />
+          )}
+
+          {showingCustom && ifcRollup && ifcRollup.elementsCosted > 0 && (
+            <LifecycleSummary
+              elements={ifcRollup.items}
+              productCarbonKg={ifcRollup.productCarbonKg}
+              biogenicKg={ifcRollup.biogenicKg}
+              sourceNote={`Measured from the file: ${ifcRollup.elementsCosted} of ${ifcRollup.elementsTotal} elements carry both a usable volume and a material this dataset recognises.${
+                ifcRollup.elementsWithoutVolume
+                  ? ` ${ifcRollup.elementsWithoutVolume} had geometry too open to measure honestly.`
+                  : ''
+              }${
+                ifcRollup.elementsSplit
+                  ? ` ${ifcRollup.elementsSplit} name several materials without saying the proportions, so their volume is divided equally.`
+                  : ''
+              }${
+                ifcRollup.unmatchedNames.length
+                  ? ` ${ifcRollup.unmatchedNames.length} material names had no rule and carry no figure.`
+                  : ''
+              }`}
             />
           )}
         </aside>
