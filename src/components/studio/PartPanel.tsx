@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Layers, Ruler, Wind } from 'lucide-react';
 import { MaterialDetails } from '@/components/studio/MaterialDetails';
 import { MaterialOptimise } from '@/components/studio/MaterialOptimise';
+import { EvidencedSubstitutions } from '@/components/studio/EvidencedSubstitutions';
 import { carbon, mass, money, share, volume, type CurrencyCode } from '@/lib/format';
 import { ROLE_LABEL, type BuildingModel, type ElementQuantity } from '@/types/studio';
 import type { InsightContext } from '@/lib/insightClient';
@@ -138,7 +139,13 @@ export function PartPanel({
           />
         </div>
         {visited.has('optimise') && (
-          <div hidden={tab !== 'optimise'}>
+          <div hidden={tab !== 'optimise'} className="flex flex-col gap-6">
+            <EvidencedSubstitutions
+              elementQ={elementQ}
+              currentMaterialId={current.material.id}
+              buildingCarbonKg={buildingCarbonKg}
+              currency={currency}
+            />
             <MaterialOptimise currentName={current.material.short} context={context} />
           </div>
         )}
