@@ -1,0 +1,95 @@
+import type { MaterialFamily } from '@/types/studio';
+
+/**
+ * Module A4 — transport from the factory gate to the site.
+ *
+ * A4 is a *scenario*, not a measured property of a material. EN 15978 treats
+ * it that way and so does this: the arithmetic is exact, but it rests on a
+ * distance and a mode that belong to a particular project, which is why both
+ * are shown on screen and can be changed rather than buried in a constant.
+ *
+ *     A4 = mass in tonnes × distance in km × factor
+ *
+ * The honest framing matters here. A1–A3 comes from a published declaration;
+ * A4 comes from an assumption the user supplies. Adding them into one number
+ * without saying which is which would make the evidenced part look like the
+ * guessed part, so the UI keeps them separate.
+ */
+
+export type TransportMode = 'road-heavy' | 'road-medium' | 'rail';
+
+export interface TransportModeSpec {
+  label: string;
+  /** kgCO2e per tonne-kilometre */
+  factorKgPerTonneKm: number;
+  source: string;
+}
+
+/**
+ * India-specific freight factors.
+ *
+ * Rail is roughly a seventh of road per tonne-km, which is why the mode
+ * question usually matters more than the distance question: 300 km by rail
+ * costs less carbon than 50 km by truck.
+ */
+export const TRANSPORT_MODES: Record<TransportMode, TransportModeSpec> = {
+  'road-heavy': {
+    label: 'Road — heavy truck (>16 t)',
+    factorKgPerTonneKm: 0.071,
+    source: 'WRI India, India-Specific Road Transport Emission Factors (0.062–0.080 range, midpoint)',
+  },
+  'road-medium': {
+    label: 'Road — medium truck (7.5–16 t)',
+    factorKgPerTonneKm: 0.108,
+    source: 'WRI India, India-Specific Road Transport Emission Factors (0.095–0.120 range, midpoint)',
+  },
+  rail: {
+    label: 'Rail',
+    factorKgPerTonneKm: 0.0095,
+    source: 'India GHG Program, Rail Transport Emissions (0.009504 kgCO2/tonne-km)',
+  },
+};
+
+export const DEFAULT_MODE: TransportMode = 'road-heavy';
+
+/**
+ * Starting distances by family, in km.
+ *
+ * These are scenario defaults, not measurements: heavy low-value materials are
+ * quarried or cast near the site because hauling them is uneconomic, while
+ * steel and glass come from a smaller number of distant plants. They are a
+ * starting point to be replaced with the project's real supply chain, and the
+ * UI says so.
+ */
+export const DEFAULT_DISTANCE_KM: Record<MaterialFamily, number> = {
+  earth: 20,
+  stone: 50,
+  masonry: 60,
+  concrete: 60,
+  timber: 300,
+  bamboo: 300,
+  insulation: 300,
+  finish: 300,
+  membrane: 400,
+  glass: 500,
+  steel: 500,
+  metal: 600,
+};
+
+/** kgCO2e for moving this mass this far by this mode. */
+export function transportCarbonKg(
+  massKg: number,
+  distanceKm: number,
+  mode: TransportMode,
+): number {
+  if (!(massKg > 0) || !(distanceKm > 0)) return 0;
+  return (massKg / 1000) * distanceKm * TRANSPORT_MODES[mode].factorKgPerTonneKm;
+}
+
+/** The distance to use for a material, honouring a project-wide override. */
+export function distanceFor(family: MaterialFamily, override: number | null): number {
+  return override != null && override >= 0 ? override : DEFAULT_DISTANCE_KM[family];
+}
+
+export const TRANSPORT_NOTE =
+  'A4 is a transport scenario, not a measured figure. Distances default to typical Indian sourcing and should be replaced with the project’s own.';

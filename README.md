@@ -114,6 +114,30 @@ because that document describes a different product.
 The study is 2017 and India's grid has decarbonised since, so the
 electricity-intensive entries probably read high today. The UI says so.
 
+### Transport to site (A4)
+
+`A4 = mass in tonnes × distance in km × factor`, reported separately from
+A1–A3 and never folded into it. A1–A3 comes from a published declaration; A4
+comes from a distance and a mode the user picks, and merging them would lend
+the assumption the credibility of the measurement.
+
+```
+road, heavy truck >16 t    0.071    kgCO2e/tonne-km   WRI India (0.062–0.080)
+road, medium truck 7.5–16  0.108                      WRI India (0.095–0.120)
+rail                       0.0095                     India GHG Program
+```
+
+Rail is about a seventh of road per tonne-km, so the mode question usually
+matters more than the distance one. On the clinic model A4 is 2.1% of A1–A3 by
+road and 0.3% by rail. Concrete dominates it on mass alone despite travelling
+the shortest distance.
+
+Distances default per material family — earth 20 km, concrete 60, steel 500,
+metal 600 — on the reasoning that heavy low-value materials are sourced near
+site while steel and glass come from fewer, more distant plants. They are
+scenario defaults, not measurements; one figure typed into the panel overrides
+every family.
+
 ### The 20 materials without an EPD
 
 Reclaimed steel and timber, basalt rebar, LC3, geopolymer and CO2-cured

@@ -48,6 +48,21 @@ export type MaterialFamily =
   | 'membrane'
   | 'finish';
 
+export const FAMILY_LABEL: Record<MaterialFamily, string> = {
+  steel: 'Steel',
+  concrete: 'Concrete',
+  timber: 'Timber',
+  bamboo: 'Bamboo',
+  masonry: 'Masonry',
+  earth: 'Earth',
+  glass: 'Glass',
+  metal: 'Metal',
+  insulation: 'Insulation',
+  stone: 'Stone',
+  membrane: 'Membrane',
+  finish: 'Finish',
+};
+
 /**
  * One material with its cradle-to-gate impact.
  *

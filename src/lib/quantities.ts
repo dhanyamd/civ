@@ -1,10 +1,12 @@
 import { material } from '@/data/materials';
 import { SWAP_GROUPS, type SwapGroup } from '@/data/swapRules';
+import { distanceFor, transportCarbonKg, type TransportMode } from '@/data/transport';
 import type {
   BimElement,
   BuildingModel,
   BuildingTotals,
   ElementQuantity,
+  MaterialFamily,
   MaterialQuantity,
   Substitution,
 } from '@/types/studio';
@@ -140,6 +142,53 @@ export function substitutionsFor(
 
 /** Kept as a named alias because the components import it by this name. */
 export type SubstitutionWithSizing = Substitution;
+
+export interface TransportTotals {
+  /** kgCO2e, module A4 */
+  carbonKg: number;
+  /** A4 as a share of A1–A3, 0–1 */
+  shareOfProduct: number;
+  /** contribution per material family, largest first */
+  byFamily: { family: MaterialFamily; carbonKg: number; massKg: number; distanceKm: number }[];
+}
+
+/**
+ * Module A4 across the whole building.
+ *
+ * Deliberately a separate pass rather than a field on MaterialQuantity: A1–A3
+ * is a property of the material, A4 is a property of this project's supply
+ * chain, and collapsing the two would hide which half rests on an assumption.
+ */
+export function transportTotals(
+  elements: ElementQuantity[],
+  productCarbonKg: number,
+  mode: TransportMode,
+  distanceOverride: number | null,
+): TransportTotals {
+  const byFamily = new Map<MaterialFamily, { carbonKg: number; massKg: number; distanceKm: number }>();
+
+  for (const element of elements) {
+    for (const m of element.materials) {
+      const family = m.material.family;
+      const distanceKm = distanceFor(family, distanceOverride);
+      const carbonKg = transportCarbonKg(m.massKg, distanceKm, mode);
+      const seen = byFamily.get(family) ?? { carbonKg: 0, massKg: 0, distanceKm };
+      seen.carbonKg += carbonKg;
+      seen.massKg += m.massKg;
+      byFamily.set(family, seen);
+    }
+  }
+
+  const carbonKg = [...byFamily.values()].reduce((a, f) => a + f.carbonKg, 0);
+
+  return {
+    carbonKg,
+    shareOfProduct: productCarbonKg > 0 ? carbonKg / productCarbonKg : 0,
+    byFamily: [...byFamily.entries()]
+      .map(([family, v]) => ({ family, ...v }))
+      .sort((a, b) => b.carbonKg - a.carbonKg),
+  };
+}
 
 /**
  * Signed-tetrahedron volume of an arbitrary mesh, in world space, m³.
