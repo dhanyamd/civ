@@ -33,8 +33,13 @@ const RULES: Rule[] = [
   },
   // Colour names are the same failure: the modeller described the appearance,
   // not the construction. Kept narrow so a real product name never matches.
+  // Matches a name made only of shade words and a colour, in any combination —
+  // "light pink", "dark grey tile", "very pale blue". Written as repeatable
+  // modifiers rather than a list of observed phrasings, so it generalises
+  // instead of encoding one modeller's habits. A colour followed by any real
+  // noun ("black steel") does not match, which is the point.
   {
-    test: /^\s*(light|dark|little bit dark|bright|pale)?\s*(pink|red|blue|green|yellow|purple|orange|white|black|grey|gray|beige|cream)(\s+(tile|paint|colour|color))?\s*$/i,
+    test: /^\s*(?:(?:very|little|bit|light|lite|dark|deep|bright|pale|medium|soft|dull)\s+)*(?:pink|red|blue|green|yellow|purple|orange|white|black|grey|gray|beige|cream|brown|violet|maroon)(?:\s+(?:tiles?|paint|colou?r|finish))?\s*$/i,
     materialId: null,
     reason: 'A colour, not a material — the model describes how it looks, not what it is',
   },
