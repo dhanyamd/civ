@@ -16,7 +16,7 @@ import type { MaterialFamily } from '@/types/studio';
  * guessed part, so the UI keeps them separate.
  */
 
-export type TransportMode = 'road-heavy' | 'road-medium' | 'rail';
+export type TransportMode = 'road-heavy' | 'road-medium' | 'rail' | 'coastal' | 'waterway';
 
 export interface TransportModeSpec {
   label: string;
@@ -48,7 +48,25 @@ export const TRANSPORT_MODES: Record<TransportMode, TransportModeSpec> = {
     factorKgPerTonneKm: 0.0095,
     source: 'India GHG Program, Rail Transport Emissions (0.009504 kgCO2/tonne-km)',
   },
+  coastal: {
+    label: 'Coastal shipping',
+    factorKgPerTonneKm: 0.022,
+    source: 'Coastal shipping, 15–30 gCO2/tonne-km (midpoint) — CEEW / Smart Freight Centre India',
+  },
+  waterway: {
+    label: 'Inland waterway (barge)',
+    factorKgPerTonneKm: 0.031,
+    source: 'Barge on inland waterways, 31 gCO2/tonne-km — CE Delft STREAM Freight Transport',
+  },
 };
+
+/**
+ * Air freight is deliberately absent. Construction materials are not flown, and
+ * offering the mode would invite a number nobody should be producing. Light
+ * commercial vehicles are absent for a different reason: the last-mile tempo is
+ * a real part of Indian logistics, but no India-specific published factor was
+ * found for it, and guessing one would undo the point of sourcing the rest.
+ */
 
 export const DEFAULT_MODE: TransportMode = 'road-heavy';
 
