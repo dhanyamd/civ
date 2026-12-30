@@ -20,7 +20,13 @@ interface Props {
  * estimates and will shift a little between runs.
  */
 export function MaterialOptimise({ currentName, context }: Props) {
-  const key = `review:${context.material}:${context.elementName}`;
+  const lc = context.lifecycle;
+  // The scenario is part of the question, so it has to be part of the cache
+  // key. Without it, changing the supply chain would leave the old answer on
+  // screen next to freshly reranked figures.
+  const key = `review:${context.material}:${context.elementName}:${
+    lc ? `${lc.mode}|${lc.distanceKm}|${lc.studyPeriodYears}|${lc.endOfLife}` : 'no-scenario'
+  }`;
   const fetcher = useCallback(
     (signal: AbortSignal) => fetchSubstitutionReview(context, signal),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -40,6 +46,15 @@ export function MaterialOptimise({ currentName, context }: Props) {
         <InsightLoading message="Finding greener options for this element…" />
       )}
       {state.status === 'error' && <InsightError message={state.message} onRetry={retry} />}
+
+      {lc && (
+        <p className="rounded-lg bg-stone-50 px-2.5 py-1.5 text-[11px] leading-relaxed text-stone-600">
+          Advising on your scenario: delivered {lc.distanceKm} km by {lc.mode.toLowerCase()},
+          assessed over {lc.studyPeriodYears} years, end-of-life route{' '}
+          <span className="font-semibold">{lc.endOfLife.toLowerCase()}</span>. Change any of these
+          in the whole-life panel and the advice is asked again.
+        </p>
+      )}
 
       {state.status === 'ready' && (
         <>
