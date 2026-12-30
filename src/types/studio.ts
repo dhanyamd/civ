@@ -80,7 +80,15 @@ export interface MaterialSpec {
   densityKgM3: number;
   /** kgCO2e per kg, cradle-to-gate A1–A3 */
   carbonPerKg: number;
-  /** kgCO2e per kg of sequestered biogenic carbon (negative = stored) */
+  /**
+   * Net GWP-biogenic, kgCO2e per kg.
+   *
+   * Negative means carbon is stored in the product — timber, straw, cork. A
+   * small positive value is normal and not an error: EN 15804 counts biogenic
+   * carbon released from packaging and fuels, so mineral wool's EPD declares
+   * +0.127 even though nothing is sequestered. Only a negative figure is
+   * treated as storage, and only storage is handed back at end of life.
+   */
   biogenicPerKg?: number;
   /** indicative supply-and-fix cost, USD per kg */
   costPerKgUsd: number;

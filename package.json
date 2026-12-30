@@ -9,7 +9,9 @@
     "typecheck": "tsc --noEmit",
     "preview": "node server/index.mjs",
     "start": "node server/index.mjs",
-    "check:materials": "esbuild scripts/check-materials.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/check-materials.mjs --alias:@=./src --loader:.json=json --log-level=error && node node_modules/.cache/check-materials.mjs"
+    "check:materials": "esbuild scripts/check-materials.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/check-materials.mjs --alias:@=./src --loader:.json=json --log-level=error && node node_modules/.cache/check-materials.mjs",
+    "check:data": "esbuild scripts/check-data.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/check-data.mjs --alias:@=./src --loader:.json=json --log-level=error && node node_modules/.cache/check-data.mjs",
+    "check": "npm run check:materials && npm run check:data && npm run typecheck"
   },
   "dependencies": {
     "lucide-react": "^0.456.0",
