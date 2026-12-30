@@ -595,4 +595,17 @@ export const ICMD_EXTRA_MATERIALS: MaterialSpec[] = [
     source: 'India Construction Materials Database (IFC/EU, 2017), Table 16 — 6 kg/m2 at 4 mm',
     colour: '#aeb4ba',
   },
+  {
+    id: 'upvc-window-frame',
+    dataQuality: 'estimate',
+    name: 'uPVC window frame',
+    short: 'uPVC frame',
+    family: 'finish',
+    densityKgM3: 1400,
+    carbonPerKg: 3.9,
+    costPerKgUsd: 2.4,
+    roles: ['glazing'],
+    source: 'India Construction Materials Database (IFC/EU, 2017), Table 16 — rigid PVC at 1400 kg/m3',
+    colour: '#e2e0dc',
+  },
 ];

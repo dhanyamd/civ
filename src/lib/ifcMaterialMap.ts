@@ -47,7 +47,7 @@ const RULES: Rule[] = [
   { test: /\b(grass|soil|topsoil|meadow|gravel|water|foliage|bark|umgebung|erde|kies)\b/i, materialId: null, reason: 'Ground or site material — not costed here' },
   // Exact match only: "Sand-cement screed" is a floor finish, not fill, and the
   // bare word would otherwise strip the carbon from every screed in the model.
-  { test: /^\s*sand\s*$/i, materialId: null, reason: 'Ground or site material — not costed here' },
+  { test: /^\s*sand\s*$|\b(river|m|manufactured|crushed|fine|coarse)[\s-]*sand\b|\baggregate\b|\bmetal\s*\d+\s*mm\b/i, materialId: null, reason: 'Aggregate or fill — not costed here' },
   { test: /vapou?r barrier|dpm|separator|pe[\s-]*separator|markierung/i, materialId: null, reason: 'Thin barrier or marking layer — not costed here' },
   // Exact match only: "Rammed Earth" is a wall and must not land here.
   { test: /^\s*earth\s*$/i, materialId: null, reason: 'Ground or site material — not costed here' },
@@ -57,7 +57,7 @@ const RULES: Rule[] = [
 
   // Reinforced concrete must be caught before the steel rules: "Stahlbeton"
   // contains "Stahl" but is concrete, not a steel section.
-  { test: /stahlbeton|reinforced concrete|ortbeton|fertigbeton|leichtbeton/i, materialId: 'concrete-c3240-cem1' },
+  { test: /stahlbeton|reinforced concrete|ortbeton|fertigbeton|leichtbeton|\brcc\b|\bpcc\b|\bm(?:10|15|20|25|30|35|40|45|50)\b/i, materialId: 'concrete-c3240-cem1' },
 
   // Steel, most specific first
   { test: /steel.*\b(\d{3})\s*mpa/i, materialId: 'steel-section-virgin' },
@@ -65,10 +65,10 @@ const RULES: Rule[] = [
   { test: /baustahl|structural steel|steel\s*[-–]\s*structural/i, materialId: 'steel-section-virgin' },
   { test: /stainless|edelstahl|brushed\s*stainless/i, materialId: 'steel-section-virgin' },
   { test: /steel\s*[-–]\s*(deck|light frame|sheet|profiled|cladding)|colorbond|trapezblech/i, materialId: 'steel-sheet-galv' },
-  { test: /verzinkt|galvanis/i, materialId: 'steel-sheet-galv' },
+  { test: /verzinkt|galvanis|\bgi\s*sheet\b|galvalume|galvani[sz]ed\s*iron/i, materialId: 'steel-sheet-galv' },
   // "Stahl" on its own, after the Stahlbeton rule above has had its chance.
   { test: /\bstahl\b/i, materialId: 'steel-section-virgin' },
-  { test: /\b(rebar|reinforc\w*\s*bar|reinforcement)\b/i, materialId: 'rebar-virgin' },
+  { test: /\b(rebar|reinforc\w*\s*bar|reinforcement)\b|\btmt\b|\bfe\s*(?:415|500|550|600)\b/i, materialId: 'rebar-virgin' },
   { test: /stud\s*layer|metal\s*stud|firring|furring/i, materialId: 'steel-sheet-galv' },
   { test: /chain\s*link|steel\s*(sheet|deck|profiled|cladding)/i, materialId: 'steel-sheet-galv' },
   { test: /\b(steel|metal\s*-\s*steel|brass)\b/i, materialId: 'steel-section-virgin' },
@@ -104,7 +104,7 @@ const RULES: Rule[] = [
   { test: /\b(brick|ziegel|mauerwerk)\b|masonry.*brick|face brick|brick paving/i, materialId: 'brick-common' },
   // Travertine / marble / bluestone before the generic stone rule
   { test: /\b(travertine|marble|bluestone|hearth\s*stone)\b/i, materialId: 'limestone' },
-  { test: /\b(stone|granite|limestone|naturstein|granit|kalkstein)\b/i, materialId: 'limestone' },
+  { test: /\b(stone|granite|limestone|naturstein|granit|kalkstein)\b|sandstone|laterite/i, materialId: 'limestone' },
   { test: /\b(slate|schiefer)\b/i, materialId: 'slate-natural' },
   { test: /\bbitumen\b|bitumenbahn/i, materialId: 'epdm-membrane' },
   { test: /fib(re|er)\s*cement|faserzement|equitone|cementitious\s*backer|backer\s*board|cement\s*board/i, materialId: 'fibre-cement' },
@@ -116,6 +116,11 @@ const RULES: Rule[] = [
   { test: /portland\s*cement|\bcement\b/i, materialId: 'screed-sand-cement' },
 
   /* ---- finishes and flooring, the richest part of a real fit-out model ---- */
+  { test: /\bclc\b|cellular\s*lightweight/i, materialId: 'block-lightweight-concrete' },
+  { test: /\bmosaic\b/i, materialId: 'terrazzo-tile' },
+  { test: /block\s*board|blockboard/i, materialId: 'plywood' },
+  { test: /\bapp\b\s*membrane|atactic\s*polypropylene|\bsbs\b\s*membrane/i, materialId: 'epdm-membrane' },
+  { test: /u-?pvc|unplasticis?ed\s*pvc/i, materialId: 'upvc-window-frame' },
   { test: /\bvitrified\b|vitrified.*tile/i, materialId: 'ceramic-tile-vitrified' },
   { test: /glazed\s*(ceramic|floor)?\s*tile|ceramic\s*tile|porcelain\s*tile/i, materialId: 'ceramic-tile-glazed' },
   { test: /terrazzo/i, materialId: 'terrazzo-tile' },
@@ -154,7 +159,7 @@ const RULES: Rule[] = [
   { test: /epdm|single\s*ply|roof(\s*ing)?\s*membrane|roofing.*(membrane|barrier)|dachdeckung|membrane\s*[-–]\s*(water|rain)proof|abdichtung/i, materialId: 'epdm-membrane' },
   { test: /rigid\s*insulation|\beps\b|xps|polystyrene|plastic hard|insulated\s*panel|dämmung\s*[-–]?\s*hart/i, materialId: 'eps' },
   { test: /semi[\s-]*rigid|mineral\s*wool|glass\s*wool|rock\s*wool|fiber hard|insulation|dämmung|dämmstoff/i, materialId: 'mineral-wool' },
-  { test: /\b(glass|glazing|glazed|glas|float\s*glass|isolierverglasung)\b/i, materialId: 'glass-igu' },
+  { test: /\bdgu\b|double\s*glaz|insulated\s*glaz|\b(glass|glazing|glazed|glas|float\s*glass|isolierverglasung)\b/i, materialId: 'glass-igu' },
 
   // Timber
   { test: /\b(clt|cross[\s-]*laminated)\b/i, materialId: 'clt' },
@@ -166,11 +171,11 @@ const RULES: Rule[] = [
   // Finishes
   { test: /plasterboard|gypsum|drywall|type[\s-]*x|\bgips\b|plaster\s*ceiling/i, materialId: 'plasterboard' },
   { test: /ceiling\s*tile|ceiling\s*[-–]\s*plasterboard/i, materialId: 'plasterboard' },
-  { test: /ceramic|porcelain|vitreous|clay\s*tile|roof\s*tile|tiled|fliese/i, materialId: 'clay-tile' },
+  { test: /terracotta|terra\s*cotta|mangalore\s*tile|ceramic|porcelain|vitreous|clay\s*tile|roof\s*tile|tiled|fliese/i, materialId: 'clay-tile' },
   { test: /\brender\b|float\s*&\s*set|rough\s*2c|\bputz\b/i, materialId: 'lime-plaster' },
   { test: /grano|mortar|estrich|sub-?flooring/i, materialId: 'screed-sand-cement' },
   { test: /\b(lime\s*plaster|render|stucco)\b/i, materialId: 'lime-plaster' },
-  { test: /\b(laminate|vinyl|carpet|paint|coating)\b/i, materialId: null, reason: 'Thin applied finish — not costed here' },
+  { test: /\b(laminate|vinyl|carpet|paint|coating|primer|emulsion|enamel|putty|distemper)\b/i, materialId: null, reason: 'Thin applied finish — not costed here' },
 ];
 
 export interface MaterialMatch {
