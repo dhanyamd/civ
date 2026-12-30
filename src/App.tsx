@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Leaf, Layers3, MousePointerClick, Palette, TriangleAlert } from 'lucide-react';
+import { Leaf, Layers3, MousePointerClick, Palette, TriangleAlert, Upload } from 'lucide-react';
 import { ModelLibrary, type CustomEntry } from '@/components/studio/ModelLibrary';
 import { ModelViewer } from '@/components/studio/ModelViewer';
 import { PartPanel } from '@/components/studio/PartPanel';
 import { UploadedPartPanel } from '@/components/studio/UploadedPartPanel';
 import { IfcPartPanel } from '@/components/studio/IfcPartPanel';
-import { BuildingSummary } from '@/components/studio/BuildingSummary';
 import { LifecycleSummary } from '@/components/studio/LifecycleSummary';
 import { BUILDINGS, DEFAULT_BUILDING_ID } from '@/data/library';
 import { DATA_VINTAGE, ICMD_COVERAGE, INDIA_COST_COVERAGE, MATERIAL_COUNT, applyRegion, type CarbonRegion } from '@/data/materials';
@@ -117,6 +116,10 @@ export default function App() {
     () => (loadedIfc ? rollupIfc(loadedIfc) : null),
     [loadedIfc, region],
   );
+
+  // Nothing is shown until a model is supplied: the library no longer offers
+  // anything preloaded, so an empty canvas is the honest starting state.
+  const hasModel = showingCustom && custom != null;
 
   const selectedElementQ =
     !showingCustom && selection?.kind === 'element'
@@ -231,6 +234,18 @@ export default function App() {
 
         <section className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-stone-200 bg-gradient-to-b from-white via-stone-50 to-stone-200">
           <div className="relative flex-1">
+            {!hasModel && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-8 text-center">
+                <Upload className="h-7 w-7 text-stone-400" aria-hidden="true" />
+                <p className="text-sm font-semibold text-stone-800">Load a model to begin</p>
+                <p className="max-w-sm text-xs leading-relaxed text-stone-600">
+                  Drop an .ifc file on the left, or paste a URL. IFC carries the material every
+                  element was specified with, so nothing about the material or the quantity has to
+                  be guessed here. From Revit, export as IFC.
+                </p>
+              </div>
+            )}
+            {hasModel && (
             <ModelViewer
               building={showingCustom ? undefined : building}
               quantities={showingCustom ? undefined : totals.elements}
@@ -241,6 +256,7 @@ export default function App() {
               selectedKey={selection?.key ?? null}
               onSelect={setSelection}
             />
+            )}
             {viewMode === 'hotspots' && !showingCustom && (
               <div className="pointer-events-none absolute right-4 top-4 flex flex-col gap-1.5 rounded-xl bg-white/90 p-3 shadow-sm backdrop-blur">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-600">
@@ -281,29 +297,6 @@ export default function App() {
           {/* Whole-building figures lead. The element panel below them runs long
               once the model has written its profile, and burying the totals
               under it meant nobody scrolled far enough to find them. */}
-          {!showingCustom && (
-            <BuildingSummary
-              building={building}
-              totals={totals}
-              swaps={[]}
-              currency={currency}
-              selectedId={selection?.key ?? null}
-              onSelectElement={(id) => {
-                const q = totals.elements.find((e) => e.element.id === id);
-                if (q) setSelection({ kind: 'element', key: id, label: q.element.name });
-              }}
-              onClearSwaps={() => undefined}
-            />
-          )}
-
-          {!showingCustom && (
-            <LifecycleSummary
-              elements={totals.elements}
-              productCarbonKg={totals.carbonKg}
-              biogenicKg={totals.biogenicKg}
-            />
-          )}
-
           {showingCustom && ifcRollup && ifcRollup.elementsCosted > 0 && (
             <LifecycleSummary
               elements={ifcRollup.items}
